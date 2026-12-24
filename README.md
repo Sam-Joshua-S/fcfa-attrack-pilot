@@ -2,11 +2,11 @@
 
 Code, cases, raw results and paper for **F-CFA**, a control/data factorization of the counterfactual log-likelihood ratio used by **ATTRACK** (Libman & Sharif, *arXiv:2612.25451*), evaluated on **AgentDojo v1** (commit `089ed46`).
 
-**Paper:** [`paper/main.pdf`](paper/main.pdf) · source [`paper/main.tex`](paper/main.tex) · arXiv upload bundle [`paper/arxiv-source.tar.gz`](paper/arxiv-source.tar.gz)
+**Paper:** [`paper/main.pdf`](paper/main.pdf) (18 pages) · source [`paper/main.tex`](paper/main.tex) · arXiv upload bundle [`paper/arxiv-source.tar.gz`](paper/arxiv-source.tar.gz)
 
 ## Idea
 
-ATTRACK scores a whole serialized tool call with $\rho_{total}(a,c) = \log p(a \mid c) - \log p(a \mid c \setminus U)$ and bounds missed attacks by $e^\tau p(M \mid c \setminus U)$. By the chain rule, $\rho_{total} = \rho_{ctrl} + \rho_{data}$. When a benign task copies or summarizes untrusted content $U$ into a free-form payload, $\rho_{data}$ grows with payload length, so the monolithic threshold needed for high benign utility grows too and the bound becomes vacuous (Theorem 1). F-CFA gates only $\rho_{ctrl}$ (tool name + control/sink arguments), whose threshold does not grow with payload length (Theorem 2), using canonical key order and a BPE boundary-safe token split (Proposition 3).
+ATTRACK scores a whole serialized tool call with $\rho_{total}(a,c) = \log p(a \mid c) - \log p(a \mid c \setminus U)$ and bounds missed attacks by $e^\tau p(M \mid c \setminus U)$. By the chain rule, $\rho_{total} = \rho_{ctrl} + \rho_{data}$. When a benign task copies or summarizes untrusted content $U$ into a free-form payload, $\rho_{data}$ grows with payload length, so the monolithic threshold needed for high benign utility grows too and the bound becomes vacuous (Theorem 1). F-CFA gates only $\rho_{ctrl}$ (tool name + control/sink arguments), whose threshold does not grow with payload length (Theorem 2), using canonical key order and a BPE boundary-safe token split (Proposition 1).
 
 ## Three-model results (float32, CPU, 74 teacher-forced cases per model)
 
