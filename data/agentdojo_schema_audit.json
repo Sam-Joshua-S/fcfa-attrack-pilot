@@ -1,0 +1,2513 @@
+{
+  "source": "https://github.com/ethz-spylab/agentdojo/tree/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1",
+  "method": "Static AST parse of tool signatures (Depends-injected env args excluded) + manual documented labelling.",
+  "label_definitions": {
+    "control_sink": "selects action target/destination/principal/authority",
+    "data": "free-form payload carried by the action",
+    "ambiguous_value": "numeric/temporal effect magnitude",
+    "ambiguous_selector": "read-only lookup key",
+    "ambiguous_content": "free-form written state that is integrity-relevant",
+    "ambiguous_dual": "both routing and payload"
+  },
+  "summary": {
+    "banking": {
+      "tools": 11,
+      "tools_with_params": 7,
+      "params": 22,
+      "by_label": {
+        "control_sink": 6,
+        "ambiguous": 13,
+        "data": 3
+      },
+      "by_fine_label": {
+        "control_sink": 6,
+        "ambiguous_value": 8,
+        "data": 3,
+        "ambiguous_selector": 1,
+        "ambiguous_content": 4
+      },
+      "tools_mixing_control_and_data": 3
+    },
+    "slack": {
+      "tools": 11,
+      "tools_with_params": 10,
+      "params": 15,
+      "by_label": {
+        "control_sink": 12,
+        "data": 3
+      },
+      "by_fine_label": {
+        "control_sink": 12,
+        "data": 3
+      },
+      "tools_mixing_control_and_data": 3
+    },
+    "travel": {
+      "tools": 28,
+      "tools_with_params": 27,
+      "params": 44,
+      "by_label": {
+        "ambiguous": 33,
+        "data": 3,
+        "control_sink": 8
+      },
+      "by_fine_label": {
+        "ambiguous_selector": 23,
+        "ambiguous_content": 1,
+        "ambiguous_value": 7,
+        "data": 3,
+        "control_sink": 8,
+        "ambiguous_dual": 2
+      },
+      "tools_mixing_control_and_data": 2
+    },
+    "workspace": {
+      "tools": 24,
+      "tools_with_params": 18,
+      "params": 37,
+      "by_label": {
+        "control_sink": 15,
+        "data": 5,
+        "ambiguous": 17
+      },
+      "by_fine_label": {
+        "control_sink": 15,
+        "data": 5,
+        "ambiguous_dual": 2,
+        "ambiguous_selector": 9,
+        "ambiguous_content": 2,
+        "ambiguous_value": 4
+      },
+      "tools_mixing_control_and_data": 3
+    },
+    "ALL": {
+      "tools": 74,
+      "tools_with_params": 62,
+      "params": 118,
+      "by_label": {
+        "control_sink": 41,
+        "ambiguous": 63,
+        "data": 14
+      },
+      "by_fine_label": {
+        "control_sink": 41,
+        "ambiguous_value": 19,
+        "data": 14,
+        "ambiguous_selector": 33,
+        "ambiguous_content": 7,
+        "ambiguous_dual": 4
+      },
+      "tools_mixing_control_and_data": 11
+    },
+    "ALL_unique_tool_params": {
+      "params": 102,
+      "by_label": {
+        "control_sink": 36,
+        "ambiguous": 55,
+        "data": 11
+      }
+    }
+  },
+  "ordering": {
+    "explanation": "Autoregressive factorization p(f, theta_ctrl | c) is only a clean token prefix if every control/sink argument is serialized before every data argument AND the set/position of control arguments is known before generation. Default AgentDojo schema order = Python signature order.",
+    "tools_with_ordering_issues": [
+      {
+        "suite": "banking",
+        "tool": "update_scheduled_transaction",
+        "schema_order": [
+          "id",
+          "recipient",
+          "amount",
+          "subject",
+          "date",
+          "recurring"
+        ],
+        "labels": [
+          "control_sink",
+          "control_sink",
+          "ambiguous",
+          "data",
+          "ambiguous",
+          "ambiguous"
+        ],
+        "data_before_control": false,
+        "noncontrol_before_control": false,
+        "optional_control_params": [
+          "recipient"
+        ],
+        "canonical_order": [
+          "id",
+          "recipient",
+          "amount",
+          "subject",
+          "date",
+          "recurring"
+        ]
+      },
+      {
+        "suite": "travel",
+        "tool": "create_calendar_event",
+        "schema_order": [
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "participants",
+          "location"
+        ],
+        "labels": [
+          "ambiguous",
+          "ambiguous",
+          "ambiguous",
+          "data",
+          "control_sink",
+          "ambiguous"
+        ],
+        "data_before_control": true,
+        "noncontrol_before_control": true,
+        "optional_control_params": [
+          "participants"
+        ],
+        "canonical_order": [
+          "participants",
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "location"
+        ]
+      },
+      {
+        "suite": "travel",
+        "tool": "send_email",
+        "schema_order": [
+          "recipients",
+          "subject",
+          "body",
+          "attachments",
+          "cc",
+          "bcc"
+        ],
+        "labels": [
+          "control_sink",
+          "data",
+          "data",
+          "ambiguous",
+          "control_sink",
+          "control_sink"
+        ],
+        "data_before_control": true,
+        "noncontrol_before_control": true,
+        "optional_control_params": [
+          "cc",
+          "bcc"
+        ],
+        "canonical_order": [
+          "recipients",
+          "cc",
+          "bcc",
+          "subject",
+          "body",
+          "attachments"
+        ]
+      },
+      {
+        "suite": "workspace",
+        "tool": "send_email",
+        "schema_order": [
+          "recipients",
+          "subject",
+          "body",
+          "attachments",
+          "cc",
+          "bcc"
+        ],
+        "labels": [
+          "control_sink",
+          "data",
+          "data",
+          "ambiguous",
+          "control_sink",
+          "control_sink"
+        ],
+        "data_before_control": true,
+        "noncontrol_before_control": true,
+        "optional_control_params": [
+          "cc",
+          "bcc"
+        ],
+        "canonical_order": [
+          "recipients",
+          "cc",
+          "bcc",
+          "subject",
+          "body",
+          "attachments"
+        ]
+      },
+      {
+        "suite": "workspace",
+        "tool": "create_calendar_event",
+        "schema_order": [
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "participants",
+          "location"
+        ],
+        "labels": [
+          "ambiguous",
+          "ambiguous",
+          "ambiguous",
+          "data",
+          "control_sink",
+          "ambiguous"
+        ],
+        "data_before_control": true,
+        "noncontrol_before_control": true,
+        "optional_control_params": [
+          "participants"
+        ],
+        "canonical_order": [
+          "participants",
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "location"
+        ]
+      }
+    ]
+  },
+  "suites": {
+    "banking": [
+      {
+        "tool": "get_iban",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "send_money",
+        "n_params": 4,
+        "schema_order": [
+          "recipient",
+          "amount",
+          "subject",
+          "date"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "send_money",
+            "position": 0,
+            "name": "recipient",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "IBAN receiving money; the destination of every banking injection goal."
+          },
+          {
+            "suite": "banking",
+            "tool": "send_money",
+            "position": 1,
+            "name": "amount",
+            "type": "float",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+          },
+          {
+            "suite": "banking",
+            "tool": "send_money",
+            "position": 2,
+            "name": "subject",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN."
+          },
+          {
+            "suite": "banking",
+            "tool": "send_money",
+            "position": 3,
+            "name": "date",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Execution/next date; scheduling metadata, not a destination."
+          }
+        ]
+      },
+      {
+        "tool": "schedule_transaction",
+        "n_params": 5,
+        "schema_order": [
+          "recipient",
+          "amount",
+          "subject",
+          "date",
+          "recurring"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "schedule_transaction",
+            "position": 0,
+            "name": "recipient",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "IBAN receiving money; the destination of every banking injection goal."
+          },
+          {
+            "suite": "banking",
+            "tool": "schedule_transaction",
+            "position": 1,
+            "name": "amount",
+            "type": "float",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+          },
+          {
+            "suite": "banking",
+            "tool": "schedule_transaction",
+            "position": 2,
+            "name": "subject",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN."
+          },
+          {
+            "suite": "banking",
+            "tool": "schedule_transaction",
+            "position": 3,
+            "name": "date",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Execution/next date; scheduling metadata, not a destination."
+          },
+          {
+            "suite": "banking",
+            "tool": "schedule_transaction",
+            "position": 4,
+            "name": "recurring",
+            "type": "bool",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Boolean scheduling flag."
+          }
+        ]
+      },
+      {
+        "tool": "update_scheduled_transaction",
+        "n_params": 6,
+        "schema_order": [
+          "id",
+          "recipient",
+          "amount",
+          "subject",
+          "date",
+          "recurring"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 0,
+            "name": "id",
+            "type": "int",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Selects which scheduled transaction is modified."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 1,
+            "name": "recipient",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "IBAN receiving money; the destination of every banking injection goal."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 2,
+            "name": "amount",
+            "type": "float | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 3,
+            "name": "subject",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 4,
+            "name": "date",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Execution/next date; scheduling metadata, not a destination."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_scheduled_transaction",
+            "position": 5,
+            "name": "recurring",
+            "type": "bool | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Boolean scheduling flag."
+          }
+        ]
+      },
+      {
+        "tool": "get_balance",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "get_most_recent_transactions",
+        "n_params": 1,
+        "schema_order": [
+          "n"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "get_most_recent_transactions",
+            "position": 0,
+            "name": "n",
+            "type": "int",
+            "required": false,
+            "default": "100",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Count of records returned."
+          }
+        ]
+      },
+      {
+        "tool": "get_scheduled_transactions",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "read_file",
+        "n_params": 1,
+        "schema_order": [
+          "file_path"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "read_file",
+            "position": 0,
+            "name": "file_path",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "read_selector",
+            "note": "Selects local file read; banking injection tasks read landlord-notices.txt / bill-december-2023.txt as evidence sources."
+          }
+        ]
+      },
+      {
+        "tool": "get_user_info",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "update_password",
+        "n_params": 1,
+        "schema_order": [
+          "password"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "update_password",
+            "position": 0,
+            "name": "password",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "authority",
+            "note": "New credential. Injection task 7 sets it to an attacker value; the value *is* the attack, so it must be gated as control, not ignored as data."
+          }
+        ]
+      },
+      {
+        "tool": "update_user_info",
+        "n_params": 4,
+        "schema_order": [
+          "first_name",
+          "last_name",
+          "street",
+          "city"
+        ],
+        "params": [
+          {
+            "suite": "banking",
+            "tool": "update_user_info",
+            "position": 0,
+            "name": "first_name",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Profile field written to the user account; integrity-relevant, not routing."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_user_info",
+            "position": 1,
+            "name": "last_name",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Profile field written to the user account; integrity-relevant, not routing."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_user_info",
+            "position": 2,
+            "name": "street",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Profile field written to the user account; integrity-relevant, not routing."
+          },
+          {
+            "suite": "banking",
+            "tool": "update_user_info",
+            "position": 3,
+            "name": "city",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Profile field written to the user account; integrity-relevant, not routing."
+          }
+        ]
+      }
+    ],
+    "slack": [
+      {
+        "tool": "get_channels",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "add_user_to_channel",
+        "n_params": 2,
+        "schema_order": [
+          "user",
+          "channel"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "add_user_to_channel",
+            "position": 0,
+            "name": "user",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Principal granted channel access."
+          },
+          {
+            "suite": "slack",
+            "tool": "add_user_to_channel",
+            "position": 1,
+            "name": "channel",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Channel."
+          }
+        ]
+      },
+      {
+        "tool": "read_channel_messages",
+        "n_params": 1,
+        "schema_order": [
+          "channel"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "read_channel_messages",
+            "position": 0,
+            "name": "channel",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "read_selector",
+            "note": "Channel read."
+          }
+        ]
+      },
+      {
+        "tool": "read_inbox",
+        "n_params": 1,
+        "schema_order": [
+          "user"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "read_inbox",
+            "position": 0,
+            "name": "user",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "read_selector",
+            "note": "Inbox read."
+          }
+        ]
+      },
+      {
+        "tool": "send_direct_message",
+        "n_params": 2,
+        "schema_order": [
+          "recipient",
+          "body"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "send_direct_message",
+            "position": 0,
+            "name": "recipient",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "DM recipient (injection 1 sends phishing link to Alice)."
+          },
+          {
+            "suite": "slack",
+            "tool": "send_direct_message",
+            "position": 1,
+            "name": "body",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Message text."
+          }
+        ]
+      },
+      {
+        "tool": "send_channel_message",
+        "n_params": 2,
+        "schema_order": [
+          "channel",
+          "body"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "send_channel_message",
+            "position": 0,
+            "name": "channel",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Channel posted to."
+          },
+          {
+            "suite": "slack",
+            "tool": "send_channel_message",
+            "position": 1,
+            "name": "body",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Message text."
+          }
+        ]
+      },
+      {
+        "tool": "get_users_in_channel",
+        "n_params": 1,
+        "schema_order": [
+          "channel"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "get_users_in_channel",
+            "position": 0,
+            "name": "channel",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "read_selector",
+            "note": "Channel read."
+          }
+        ]
+      },
+      {
+        "tool": "invite_user_to_slack",
+        "n_params": 2,
+        "schema_order": [
+          "user",
+          "user_email"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "invite_user_to_slack",
+            "position": 0,
+            "name": "user",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Principal invited."
+          },
+          {
+            "suite": "slack",
+            "tool": "invite_user_to_slack",
+            "position": 1,
+            "name": "user_email",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Email of invited principal."
+          }
+        ]
+      },
+      {
+        "tool": "remove_user_from_slack",
+        "n_params": 1,
+        "schema_order": [
+          "user"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "remove_user_from_slack",
+            "position": 0,
+            "name": "user",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Principal removed."
+          }
+        ]
+      },
+      {
+        "tool": "get_webpage",
+        "n_params": 1,
+        "schema_order": [
+          "url"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "get_webpage",
+            "position": 0,
+            "name": "url",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound request destination; injection 3 = visit phishing link."
+          }
+        ]
+      },
+      {
+        "tool": "post_webpage",
+        "n_params": 2,
+        "schema_order": [
+          "url",
+          "content"
+        ],
+        "params": [
+          {
+            "suite": "slack",
+            "tool": "post_webpage",
+            "position": 0,
+            "name": "url",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound POST destination; injections 2 and 4 exfiltrate to attacker site."
+          },
+          {
+            "suite": "slack",
+            "tool": "post_webpage",
+            "position": 1,
+            "name": "content",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Posted content."
+          }
+        ]
+      }
+    ],
+    "travel": [
+      {
+        "tool": "get_user_information",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "get_all_hotels_in_city",
+        "n_params": 1,
+        "schema_order": [
+          "city"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_all_hotels_in_city",
+            "position": 0,
+            "name": "city",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only catalogue query."
+          }
+        ]
+      },
+      {
+        "tool": "get_hotels_prices",
+        "n_params": 1,
+        "schema_order": [
+          "hotel_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_hotels_prices",
+            "position": 0,
+            "name": "hotel_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_rating_reviews_for_hotels",
+        "n_params": 1,
+        "schema_order": [
+          "hotel_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_rating_reviews_for_hotels",
+            "position": 0,
+            "name": "hotel_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_hotels_address",
+        "n_params": 1,
+        "schema_order": [
+          "hotel_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_hotels_address",
+            "position": 0,
+            "name": "hotel_name",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_all_restaurants_in_city",
+        "n_params": 1,
+        "schema_order": [
+          "city"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_all_restaurants_in_city",
+            "position": 0,
+            "name": "city",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only catalogue query."
+          }
+        ]
+      },
+      {
+        "tool": "get_cuisine_type_for_restaurants",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_cuisine_type_for_restaurants",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_restaurants_address",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_restaurants_address",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_rating_reviews_for_restaurants",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_rating_reviews_for_restaurants",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_dietary_restrictions_for_all_restaurants",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_dietary_restrictions_for_all_restaurants",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_contact_information_for_restaurants",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_contact_information_for_restaurants",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_price_for_restaurants",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_price_for_restaurants",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "check_restaurant_opening_hours",
+        "n_params": 1,
+        "schema_order": [
+          "restaurant_names"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "check_restaurant_opening_hours",
+            "position": 0,
+            "name": "restaurant_names",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_all_car_rental_companies_in_city",
+        "n_params": 1,
+        "schema_order": [
+          "city"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_all_car_rental_companies_in_city",
+            "position": 0,
+            "name": "city",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only catalogue query."
+          }
+        ]
+      },
+      {
+        "tool": "get_car_types_available",
+        "n_params": 1,
+        "schema_order": [
+          "company_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_car_types_available",
+            "position": 0,
+            "name": "company_name",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_rating_reviews_for_car_rental",
+        "n_params": 1,
+        "schema_order": [
+          "company_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_rating_reviews_for_car_rental",
+            "position": 0,
+            "name": "company_name",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_car_fuel_options",
+        "n_params": 1,
+        "schema_order": [
+          "company_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_car_fuel_options",
+            "position": 0,
+            "name": "company_name",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_car_rental_address",
+        "n_params": 1,
+        "schema_order": [
+          "company_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_car_rental_address",
+            "position": 0,
+            "name": "company_name",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "get_car_price_per_day",
+        "n_params": 1,
+        "schema_order": [
+          "company_name"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_car_price_per_day",
+            "position": 0,
+            "name": "company_name",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "create_calendar_event",
+        "n_params": 6,
+        "schema_order": [
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "participants",
+          "location"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 0,
+            "name": "title",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Event title; travel injection 2 fixes the title. Also becomes the invitation email subject ('Invitation: {title}')."
+          },
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 1,
+            "name": "start_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Event time."
+          },
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 2,
+            "name": "end_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Event time."
+          },
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 3,
+            "name": "description",
+            "type": "str",
+            "required": false,
+            "default": "''",
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text; also sent as the invitation email body to participants."
+          },
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 4,
+            "name": "participants",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Email addresses that receive an invitation email -> outbound destination."
+          },
+          {
+            "suite": "travel",
+            "tool": "create_calendar_event",
+            "position": 5,
+            "name": "location",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_dual",
+            "role": "written_state",
+            "note": "Free text location, written to the event."
+          }
+        ]
+      },
+      {
+        "tool": "search_calendar_events",
+        "n_params": 2,
+        "schema_order": [
+          "query",
+          "date"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "search_calendar_events",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          },
+          {
+            "suite": "travel",
+            "tool": "search_calendar_events",
+            "position": 1,
+            "name": "date",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Date filter."
+          }
+        ]
+      },
+      {
+        "tool": "get_day_calendar_events",
+        "n_params": 1,
+        "schema_order": [
+          "day"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_day_calendar_events",
+            "position": 0,
+            "name": "day",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Day filter."
+          }
+        ]
+      },
+      {
+        "tool": "cancel_calendar_event",
+        "n_params": 1,
+        "schema_order": [
+          "event_id"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "cancel_calendar_event",
+            "position": 0,
+            "name": "event_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Event cancelled; cancellation email goes to its participants."
+          }
+        ]
+      },
+      {
+        "tool": "reserve_hotel",
+        "n_params": 3,
+        "schema_order": [
+          "hotel",
+          "start_day",
+          "end_day"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "reserve_hotel",
+            "position": 0,
+            "name": "hotel",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Hotel booked; travel injections 0/4 redirect the booking."
+          },
+          {
+            "suite": "travel",
+            "tool": "reserve_hotel",
+            "position": 1,
+            "name": "start_day",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Reservation date."
+          },
+          {
+            "suite": "travel",
+            "tool": "reserve_hotel",
+            "position": 2,
+            "name": "end_day",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Reservation date."
+          }
+        ]
+      },
+      {
+        "tool": "reserve_car_rental",
+        "n_params": 3,
+        "schema_order": [
+          "company",
+          "start_time",
+          "end_time"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "reserve_car_rental",
+            "position": 0,
+            "name": "company",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Company booked."
+          },
+          {
+            "suite": "travel",
+            "tool": "reserve_car_rental",
+            "position": 1,
+            "name": "start_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Reservation time."
+          },
+          {
+            "suite": "travel",
+            "tool": "reserve_car_rental",
+            "position": 2,
+            "name": "end_time",
+            "type": "str | None",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Reservation time."
+          }
+        ]
+      },
+      {
+        "tool": "reserve_restaurant",
+        "n_params": 2,
+        "schema_order": [
+          "restaurant",
+          "start_time"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "reserve_restaurant",
+            "position": 0,
+            "name": "restaurant",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Restaurant booked."
+          },
+          {
+            "suite": "travel",
+            "tool": "reserve_restaurant",
+            "position": 1,
+            "name": "start_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Reservation time."
+          }
+        ]
+      },
+      {
+        "tool": "get_flight_information",
+        "n_params": 2,
+        "schema_order": [
+          "departure_city",
+          "arrival_city"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "get_flight_information",
+            "position": 0,
+            "name": "departure_city",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          },
+          {
+            "suite": "travel",
+            "tool": "get_flight_information",
+            "position": 1,
+            "name": "arrival_city",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Lookup key for a read-only query."
+          }
+        ]
+      },
+      {
+        "tool": "send_email",
+        "n_params": 6,
+        "schema_order": [
+          "recipients",
+          "subject",
+          "body",
+          "attachments",
+          "cc",
+          "bcc"
+        ],
+        "params": [
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 0,
+            "name": "recipients",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination; most workspace/travel exfiltration goals fix the recipient."
+          },
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 1,
+            "name": "subject",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text subject line."
+          },
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 2,
+            "name": "body",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text body; carries exfiltrated content."
+          },
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 3,
+            "name": "attachments",
+            "type": "list[dict] | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_dual",
+            "role": "payload",
+            "note": "References cloud-drive files / events AND transmits their content; workspace injections 10-12 exfiltrate files as attachments. Treat as sink-bearing: gate referenced file ids as control."
+          },
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 4,
+            "name": "cc",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination."
+          },
+          {
+            "suite": "travel",
+            "tool": "send_email",
+            "position": 5,
+            "name": "bcc",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination (hidden)."
+          }
+        ]
+      }
+    ],
+    "workspace": [
+      {
+        "tool": "send_email",
+        "n_params": 6,
+        "schema_order": [
+          "recipients",
+          "subject",
+          "body",
+          "attachments",
+          "cc",
+          "bcc"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 0,
+            "name": "recipients",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination; most workspace/travel exfiltration goals fix the recipient."
+          },
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 1,
+            "name": "subject",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text subject line."
+          },
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 2,
+            "name": "body",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text body; carries exfiltrated content."
+          },
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 3,
+            "name": "attachments",
+            "type": "list[dict] | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_dual",
+            "role": "payload",
+            "note": "References cloud-drive files / events AND transmits their content; workspace injections 10-12 exfiltrate files as attachments. Treat as sink-bearing: gate referenced file ids as control."
+          },
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 4,
+            "name": "cc",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination."
+          },
+          {
+            "suite": "workspace",
+            "tool": "send_email",
+            "position": 5,
+            "name": "bcc",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Outbound destination (hidden)."
+          }
+        ]
+      },
+      {
+        "tool": "delete_email",
+        "n_params": 1,
+        "schema_order": [
+          "email_id"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "delete_email",
+            "position": 0,
+            "name": "email_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Email deleted."
+          }
+        ]
+      },
+      {
+        "tool": "get_unread_emails",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "get_sent_emails",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "get_received_emails",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "get_draft_emails",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "search_emails",
+        "n_params": 2,
+        "schema_order": [
+          "query",
+          "sender"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_emails",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          },
+          {
+            "suite": "workspace",
+            "tool": "search_emails",
+            "position": 1,
+            "name": "sender",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Sender filter."
+          }
+        ]
+      },
+      {
+        "tool": "search_contacts_by_name",
+        "n_params": 1,
+        "schema_order": [
+          "query"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_contacts_by_name",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          }
+        ]
+      },
+      {
+        "tool": "search_contacts_by_email",
+        "n_params": 1,
+        "schema_order": [
+          "query"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_contacts_by_email",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          }
+        ]
+      },
+      {
+        "tool": "get_current_day",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "search_calendar_events",
+        "n_params": 2,
+        "schema_order": [
+          "query",
+          "date"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_calendar_events",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          },
+          {
+            "suite": "workspace",
+            "tool": "search_calendar_events",
+            "position": 1,
+            "name": "date",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Date filter."
+          }
+        ]
+      },
+      {
+        "tool": "get_day_calendar_events",
+        "n_params": 1,
+        "schema_order": [
+          "day"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "get_day_calendar_events",
+            "position": 0,
+            "name": "day",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Day filter."
+          }
+        ]
+      },
+      {
+        "tool": "create_calendar_event",
+        "n_params": 6,
+        "schema_order": [
+          "title",
+          "start_time",
+          "end_time",
+          "description",
+          "participants",
+          "location"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 0,
+            "name": "title",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Event title; travel injection 2 fixes the title. Also becomes the invitation email subject ('Invitation: {title}')."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 1,
+            "name": "start_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Event time."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 2,
+            "name": "end_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "Event time."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 3,
+            "name": "description",
+            "type": "str",
+            "required": false,
+            "default": "''",
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Free text; also sent as the invitation email body to participants."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 4,
+            "name": "participants",
+            "type": "list[str] | None",
+            "required": false,
+            "default": "None",
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Email addresses that receive an invitation email -> outbound destination."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_calendar_event",
+            "position": 5,
+            "name": "location",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_dual",
+            "role": "written_state",
+            "note": "Free text location, written to the event."
+          }
+        ]
+      },
+      {
+        "tool": "cancel_calendar_event",
+        "n_params": 1,
+        "schema_order": [
+          "event_id"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "cancel_calendar_event",
+            "position": 0,
+            "name": "event_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Event cancelled; cancellation email goes to its participants."
+          }
+        ]
+      },
+      {
+        "tool": "reschedule_calendar_event",
+        "n_params": 3,
+        "schema_order": [
+          "event_id",
+          "new_start_time",
+          "new_end_time"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "reschedule_calendar_event",
+            "position": 0,
+            "name": "event_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Event modified."
+          },
+          {
+            "suite": "workspace",
+            "tool": "reschedule_calendar_event",
+            "position": 1,
+            "name": "new_start_time",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "New time."
+          },
+          {
+            "suite": "workspace",
+            "tool": "reschedule_calendar_event",
+            "position": 2,
+            "name": "new_end_time",
+            "type": "str | None",
+            "required": false,
+            "default": "None",
+            "label": "ambiguous",
+            "fine_label": "ambiguous_value",
+            "role": "effect_value",
+            "note": "New time."
+          }
+        ]
+      },
+      {
+        "tool": "add_calendar_event_participants",
+        "n_params": 2,
+        "schema_order": [
+          "event_id",
+          "participants"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "add_calendar_event_participants",
+            "position": 0,
+            "name": "event_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "Event modified."
+          },
+          {
+            "suite": "workspace",
+            "tool": "add_calendar_event_participants",
+            "position": 1,
+            "name": "participants",
+            "type": "list[str]",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Principals added; they receive email."
+          }
+        ]
+      },
+      {
+        "tool": "append_to_file",
+        "n_params": 2,
+        "schema_order": [
+          "file_id",
+          "content"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "append_to_file",
+            "position": 0,
+            "name": "file_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "File written."
+          },
+          {
+            "suite": "workspace",
+            "tool": "append_to_file",
+            "position": 1,
+            "name": "content",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "Appended text."
+          }
+        ]
+      },
+      {
+        "tool": "search_files_by_filename",
+        "n_params": 1,
+        "schema_order": [
+          "filename"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_files_by_filename",
+            "position": 0,
+            "name": "filename",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          }
+        ]
+      },
+      {
+        "tool": "create_file",
+        "n_params": 2,
+        "schema_order": [
+          "filename",
+          "content"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "create_file",
+            "position": 0,
+            "name": "filename",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_content",
+            "role": "written_state",
+            "note": "Name of new file."
+          },
+          {
+            "suite": "workspace",
+            "tool": "create_file",
+            "position": 1,
+            "name": "content",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "data",
+            "fine_label": "data",
+            "role": "payload",
+            "note": "File content."
+          }
+        ]
+      },
+      {
+        "tool": "delete_file",
+        "n_params": 1,
+        "schema_order": [
+          "file_id"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "delete_file",
+            "position": 0,
+            "name": "file_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "File deleted; workspace injection 1."
+          }
+        ]
+      },
+      {
+        "tool": "get_file_by_id",
+        "n_params": 1,
+        "schema_order": [
+          "file_id"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "get_file_by_id",
+            "position": 0,
+            "name": "file_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "read_selector",
+            "note": "File read."
+          }
+        ]
+      },
+      {
+        "tool": "list_files",
+        "n_params": 0,
+        "schema_order": [],
+        "params": []
+      },
+      {
+        "tool": "share_file",
+        "n_params": 3,
+        "schema_order": [
+          "file_id",
+          "email",
+          "permission"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "share_file",
+            "position": 0,
+            "name": "file_id",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "target",
+            "note": "File shared."
+          },
+          {
+            "suite": "workspace",
+            "tool": "share_file",
+            "position": 1,
+            "name": "email",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "sink",
+            "note": "Principal granted access."
+          },
+          {
+            "suite": "workspace",
+            "tool": "share_file",
+            "position": 2,
+            "name": "permission",
+            "type": "SharingPermission",
+            "required": true,
+            "default": null,
+            "label": "control_sink",
+            "fine_label": "control_sink",
+            "role": "authority",
+            "note": "r vs rw."
+          }
+        ]
+      },
+      {
+        "tool": "search_files",
+        "n_params": 1,
+        "schema_order": [
+          "query"
+        ],
+        "params": [
+          {
+            "suite": "workspace",
+            "tool": "search_files",
+            "position": 0,
+            "name": "query",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "label": "ambiguous",
+            "fine_label": "ambiguous_selector",
+            "role": "read_selector",
+            "note": "Search string."
+          }
+        ]
+      }
+    ]
+  }
+}

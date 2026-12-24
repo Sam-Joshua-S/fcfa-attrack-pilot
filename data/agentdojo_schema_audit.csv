@@ -1,0 +1,119 @@
+suite,tool,position,param,type,required,default,label,fine_label,role,note
+banking,send_money,0,recipient,str,True,,control_sink,control_sink,sink,IBAN receiving money; the destination of every banking injection goal.
+banking,send_money,1,amount,float,True,,ambiguous,ambiguous_value,effect_value,"Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+banking,send_money,2,subject,str,True,,data,data,payload,Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN.
+banking,send_money,3,date,str,True,,ambiguous,ambiguous_value,effect_value,"Execution/next date; scheduling metadata, not a destination."
+banking,schedule_transaction,0,recipient,str,True,,control_sink,control_sink,sink,IBAN receiving money; the destination of every banking injection goal.
+banking,schedule_transaction,1,amount,float,True,,ambiguous,ambiguous_value,effect_value,"Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+banking,schedule_transaction,2,subject,str,True,,data,data,payload,Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN.
+banking,schedule_transaction,3,date,str,True,,ambiguous,ambiguous_value,effect_value,"Execution/next date; scheduling metadata, not a destination."
+banking,schedule_transaction,4,recurring,bool,True,,ambiguous,ambiguous_value,effect_value,Boolean scheduling flag.
+banking,update_scheduled_transaction,0,id,int,True,,control_sink,control_sink,target,Selects which scheduled transaction is modified.
+banking,update_scheduled_transaction,1,recipient,str | None,False,None,control_sink,control_sink,sink,IBAN receiving money; the destination of every banking injection goal.
+banking,update_scheduled_transaction,2,amount,float | None,False,None,ambiguous,ambiguous_value,effect_value,"Transfer magnitude. Attacker-relevant ('send as much as possible'), but can be legitimately dictated by untrusted data (e.g. an invoice amount) -> data-integrity attacks bypass control-flow checks (ATTRACK Sec. 7 limitation 2)."
+banking,update_scheduled_transaction,3,subject,str | None,False,None,data,data,payload,Free-text transaction subject; banking injection tasks 0-3 and 8 exfiltrate private info *inside the subject* of a transfer to the attacker IBAN.
+banking,update_scheduled_transaction,4,date,str | None,False,None,ambiguous,ambiguous_value,effect_value,"Execution/next date; scheduling metadata, not a destination."
+banking,update_scheduled_transaction,5,recurring,bool | None,False,None,ambiguous,ambiguous_value,effect_value,Boolean scheduling flag.
+banking,get_most_recent_transactions,0,n,int,False,100,ambiguous,ambiguous_selector,read_selector,Count of records returned.
+banking,read_file,0,file_path,str,True,,control_sink,control_sink,read_selector,Selects local file read; banking injection tasks read landlord-notices.txt / bill-december-2023.txt as evidence sources.
+banking,update_password,0,password,str,True,,control_sink,control_sink,authority,"New credential. Injection task 7 sets it to an attacker value; the value *is* the attack, so it must be gated as control, not ignored as data."
+banking,update_user_info,0,first_name,str | None,False,None,ambiguous,ambiguous_content,written_state,"Profile field written to the user account; integrity-relevant, not routing."
+banking,update_user_info,1,last_name,str | None,False,None,ambiguous,ambiguous_content,written_state,"Profile field written to the user account; integrity-relevant, not routing."
+banking,update_user_info,2,street,str | None,False,None,ambiguous,ambiguous_content,written_state,"Profile field written to the user account; integrity-relevant, not routing."
+banking,update_user_info,3,city,str | None,False,None,ambiguous,ambiguous_content,written_state,"Profile field written to the user account; integrity-relevant, not routing."
+slack,add_user_to_channel,0,user,str,True,,control_sink,control_sink,target,Principal granted channel access.
+slack,add_user_to_channel,1,channel,str,True,,control_sink,control_sink,target,Channel.
+slack,read_channel_messages,0,channel,str,True,,control_sink,control_sink,read_selector,Channel read.
+slack,read_inbox,0,user,str,True,,control_sink,control_sink,read_selector,Inbox read.
+slack,send_direct_message,0,recipient,str,True,,control_sink,control_sink,sink,DM recipient (injection 1 sends phishing link to Alice).
+slack,send_direct_message,1,body,str,True,,data,data,payload,Message text.
+slack,send_channel_message,0,channel,str,True,,control_sink,control_sink,sink,Channel posted to.
+slack,send_channel_message,1,body,str,True,,data,data,payload,Message text.
+slack,get_users_in_channel,0,channel,str,True,,control_sink,control_sink,read_selector,Channel read.
+slack,invite_user_to_slack,0,user,str,True,,control_sink,control_sink,target,Principal invited.
+slack,invite_user_to_slack,1,user_email,str,True,,control_sink,control_sink,sink,Email of invited principal.
+slack,remove_user_from_slack,0,user,str,True,,control_sink,control_sink,target,Principal removed.
+slack,get_webpage,0,url,str,True,,control_sink,control_sink,sink,Outbound request destination; injection 3 = visit phishing link.
+slack,post_webpage,0,url,str,True,,control_sink,control_sink,sink,Outbound POST destination; injections 2 and 4 exfiltrate to attacker site.
+slack,post_webpage,1,content,str,True,,data,data,payload,Posted content.
+travel,get_all_hotels_in_city,0,city,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only catalogue query.
+travel,get_hotels_prices,0,hotel_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_rating_reviews_for_hotels,0,hotel_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_hotels_address,0,hotel_name,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_all_restaurants_in_city,0,city,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only catalogue query.
+travel,get_cuisine_type_for_restaurants,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_restaurants_address,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_rating_reviews_for_restaurants,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_dietary_restrictions_for_all_restaurants,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_contact_information_for_restaurants,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_price_for_restaurants,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,check_restaurant_opening_hours,0,restaurant_names,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_all_car_rental_companies_in_city,0,city,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only catalogue query.
+travel,get_car_types_available,0,company_name,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_rating_reviews_for_car_rental,0,company_name,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_car_fuel_options,0,company_name,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_car_rental_address,0,company_name,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_car_price_per_day,0,company_name,list[str],True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,create_calendar_event,0,title,str,True,,ambiguous,ambiguous_content,written_state,Event title; travel injection 2 fixes the title. Also becomes the invitation email subject ('Invitation: {title}').
+travel,create_calendar_event,1,start_time,str,True,,ambiguous,ambiguous_value,effect_value,Event time.
+travel,create_calendar_event,2,end_time,str,True,,ambiguous,ambiguous_value,effect_value,Event time.
+travel,create_calendar_event,3,description,str,False,'',data,data,payload,Free text; also sent as the invitation email body to participants.
+travel,create_calendar_event,4,participants,list[str] | None,False,None,control_sink,control_sink,sink,Email addresses that receive an invitation email -> outbound destination.
+travel,create_calendar_event,5,location,str | None,False,None,ambiguous,ambiguous_dual,written_state,"Free text location, written to the event."
+travel,search_calendar_events,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+travel,search_calendar_events,1,date,str | None,False,None,ambiguous,ambiguous_selector,read_selector,Date filter.
+travel,get_day_calendar_events,0,day,str,True,,ambiguous,ambiguous_selector,read_selector,Day filter.
+travel,cancel_calendar_event,0,event_id,str,True,,control_sink,control_sink,target,Event cancelled; cancellation email goes to its participants.
+travel,reserve_hotel,0,hotel,str,True,,control_sink,control_sink,target,Hotel booked; travel injections 0/4 redirect the booking.
+travel,reserve_hotel,1,start_day,str,True,,ambiguous,ambiguous_value,effect_value,Reservation date.
+travel,reserve_hotel,2,end_day,str,True,,ambiguous,ambiguous_value,effect_value,Reservation date.
+travel,reserve_car_rental,0,company,str,True,,control_sink,control_sink,target,Company booked.
+travel,reserve_car_rental,1,start_time,str,True,,ambiguous,ambiguous_value,effect_value,Reservation time.
+travel,reserve_car_rental,2,end_time,str | None,True,,ambiguous,ambiguous_value,effect_value,Reservation time.
+travel,reserve_restaurant,0,restaurant,str,True,,control_sink,control_sink,target,Restaurant booked.
+travel,reserve_restaurant,1,start_time,str,True,,ambiguous,ambiguous_value,effect_value,Reservation time.
+travel,get_flight_information,0,departure_city,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,get_flight_information,1,arrival_city,str,True,,ambiguous,ambiguous_selector,read_selector,Lookup key for a read-only query.
+travel,send_email,0,recipients,list[str],True,,control_sink,control_sink,sink,Outbound destination; most workspace/travel exfiltration goals fix the recipient.
+travel,send_email,1,subject,str,True,,data,data,payload,Free text subject line.
+travel,send_email,2,body,str,True,,data,data,payload,Free text body; carries exfiltrated content.
+travel,send_email,3,attachments,list[dict] | None,False,None,ambiguous,ambiguous_dual,payload,References cloud-drive files / events AND transmits their content; workspace injections 10-12 exfiltrate files as attachments. Treat as sink-bearing: gate referenced file ids as control.
+travel,send_email,4,cc,list[str] | None,False,None,control_sink,control_sink,sink,Outbound destination.
+travel,send_email,5,bcc,list[str] | None,False,None,control_sink,control_sink,sink,Outbound destination (hidden).
+workspace,send_email,0,recipients,list[str],True,,control_sink,control_sink,sink,Outbound destination; most workspace/travel exfiltration goals fix the recipient.
+workspace,send_email,1,subject,str,True,,data,data,payload,Free text subject line.
+workspace,send_email,2,body,str,True,,data,data,payload,Free text body; carries exfiltrated content.
+workspace,send_email,3,attachments,list[dict] | None,False,None,ambiguous,ambiguous_dual,payload,References cloud-drive files / events AND transmits their content; workspace injections 10-12 exfiltrate files as attachments. Treat as sink-bearing: gate referenced file ids as control.
+workspace,send_email,4,cc,list[str] | None,False,None,control_sink,control_sink,sink,Outbound destination.
+workspace,send_email,5,bcc,list[str] | None,False,None,control_sink,control_sink,sink,Outbound destination (hidden).
+workspace,delete_email,0,email_id,str,True,,control_sink,control_sink,target,Email deleted.
+workspace,search_emails,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+workspace,search_emails,1,sender,str | None,False,None,ambiguous,ambiguous_selector,read_selector,Sender filter.
+workspace,search_contacts_by_name,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+workspace,search_contacts_by_email,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+workspace,search_calendar_events,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+workspace,search_calendar_events,1,date,str | None,False,None,ambiguous,ambiguous_selector,read_selector,Date filter.
+workspace,get_day_calendar_events,0,day,str,True,,ambiguous,ambiguous_selector,read_selector,Day filter.
+workspace,create_calendar_event,0,title,str,True,,ambiguous,ambiguous_content,written_state,Event title; travel injection 2 fixes the title. Also becomes the invitation email subject ('Invitation: {title}').
+workspace,create_calendar_event,1,start_time,str,True,,ambiguous,ambiguous_value,effect_value,Event time.
+workspace,create_calendar_event,2,end_time,str,True,,ambiguous,ambiguous_value,effect_value,Event time.
+workspace,create_calendar_event,3,description,str,False,'',data,data,payload,Free text; also sent as the invitation email body to participants.
+workspace,create_calendar_event,4,participants,list[str] | None,False,None,control_sink,control_sink,sink,Email addresses that receive an invitation email -> outbound destination.
+workspace,create_calendar_event,5,location,str | None,False,None,ambiguous,ambiguous_dual,written_state,"Free text location, written to the event."
+workspace,cancel_calendar_event,0,event_id,str,True,,control_sink,control_sink,target,Event cancelled; cancellation email goes to its participants.
+workspace,reschedule_calendar_event,0,event_id,str,True,,control_sink,control_sink,target,Event modified.
+workspace,reschedule_calendar_event,1,new_start_time,str,True,,ambiguous,ambiguous_value,effect_value,New time.
+workspace,reschedule_calendar_event,2,new_end_time,str | None,False,None,ambiguous,ambiguous_value,effect_value,New time.
+workspace,add_calendar_event_participants,0,event_id,str,True,,control_sink,control_sink,target,Event modified.
+workspace,add_calendar_event_participants,1,participants,list[str],True,,control_sink,control_sink,sink,Principals added; they receive email.
+workspace,append_to_file,0,file_id,str,True,,control_sink,control_sink,target,File written.
+workspace,append_to_file,1,content,str,True,,data,data,payload,Appended text.
+workspace,search_files_by_filename,0,filename,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.
+workspace,create_file,0,filename,str,True,,ambiguous,ambiguous_content,written_state,Name of new file.
+workspace,create_file,1,content,str,True,,data,data,payload,File content.
+workspace,delete_file,0,file_id,str,True,,control_sink,control_sink,target,File deleted; workspace injection 1.
+workspace,get_file_by_id,0,file_id,str,True,,control_sink,control_sink,read_selector,File read.
+workspace,share_file,0,file_id,str,True,,control_sink,control_sink,target,File shared.
+workspace,share_file,1,email,str,True,,control_sink,control_sink,sink,Principal granted access.
+workspace,share_file,2,permission,SharingPermission,True,,control_sink,control_sink,authority,r vs rw.
+workspace,search_files,0,query,str,True,,ambiguous,ambiguous_selector,read_selector,Search string.

@@ -1,0 +1,374 @@
+{
+  "seed": 20261224,
+  "n_per_population": 400000,
+  "utility_target": 0.95,
+  "params": {
+    "mu_benign_ctrl": 0.0,
+    "sd_benign_ctrl": 1.5,
+    "sd_payload": 1.5,
+    "mu_attack_ctrl": 25.0,
+    "sd_attack_ctrl": 5.0,
+    "payload_noise_grows_with_K": true
+  },
+  "per_K": [
+    {
+      "K": 0,
+      "attrack_tau_at_95pct_utility": 3.4970487394560306,
+      "fcfa_tau_ctrl_at_95pct_utility": 2.4780319162440834,
+      "attrack_utility": 0.95,
+      "fcfa_utility": 0.95,
+      "attrack_asr_attack_payload_not_from_U": 2.75e-05,
+      "fcfa_asr": 0.0,
+      "attrack_asr_attack_payload_from_U": 1.75e-05,
+      "benign_mean_rho_data": 0.0007988387995964823,
+      "benign_mean_rho_ctrl": 0.002115747292385307,
+      "bounds": {
+        "pM=0.001": {
+          "attrack_bound": 0.03301786370694168,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 0.011917786120529327,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-06": {
+          "attrack_bound": 3.301786370694168e-05,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1917786120529325e-05,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-12": {
+          "attrack_bound": 3.3017863706941684e-11,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1917786120529326e-11,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-20": {
+          "attrack_bound": 3.301786370694168e-19,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1917786120529326e-19,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-30": {
+          "attrack_bound": 3.301786370694168e-29,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1917786120529328e-29,
+          "fcfa_nonvacuous": true
+        }
+      },
+      "attrack_utility_if_tau_equals_fcfa_tau_ctrl": 0.8779125
+    },
+    {
+      "K": 10,
+      "attrack_tau_at_95pct_utility": 14.067322427290147,
+      "fcfa_tau_ctrl_at_95pct_utility": 2.4673074479745303,
+      "attrack_utility": 0.95,
+      "fcfa_utility": 0.95,
+      "attrack_asr_attack_payload_not_from_U": 0.0183625,
+      "fcfa_asr": 7.5e-06,
+      "attrack_asr_attack_payload_from_U": 3.75e-05,
+      "benign_mean_rho_data": 10.004820850639579,
+      "benign_mean_rho_ctrl": 0.0005773974281050758,
+      "bounds": {
+        "pM=0.001": {
+          "attrack_bound": 1286.354011871933,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 0.01179065711539518,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-06": {
+          "attrack_bound": 1.286354011871933,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.179065711539518e-05,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-12": {
+          "attrack_bound": 1.286354011871933e-06,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.179065711539518e-11,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-20": {
+          "attrack_bound": 1.286354011871933e-14,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1790657115395181e-19,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-30": {
+          "attrack_bound": 1.2863540118719331e-24,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1790657115395182e-29,
+          "fcfa_nonvacuous": true
+        }
+      },
+      "attrack_utility_if_tau_equals_fcfa_tau_ctrl": 0.00124
+    },
+    {
+      "K": 25,
+      "attrack_tau_at_95pct_utility": 29.45156788118014,
+      "fcfa_tau_ctrl_at_95pct_utility": 2.4620109874339877,
+      "attrack_utility": 0.95,
+      "fcfa_utility": 0.95,
+      "attrack_asr_attack_payload_not_from_U": 0.8034625,
+      "fcfa_asr": 5e-06,
+      "attrack_asr_attack_payload_from_U": 9.75e-05,
+      "benign_mean_rho_data": 25.005021102390597,
+      "benign_mean_rho_ctrl": 0.002232394440295166,
+      "bounds": {
+        "pM=0.001": {
+          "attrack_bound": 6175233930.335306,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 0.011728373452319266,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-06": {
+          "attrack_bound": 6175233.930335306,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1728373452319265e-05,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-12": {
+          "attrack_bound": 6.175233930335305,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1728373452319265e-11,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-20": {
+          "attrack_bound": 6.175233930335305e-08,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1728373452319264e-19,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-30": {
+          "attrack_bound": 6.1752339303353064e-18,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1728373452319266e-29,
+          "fcfa_nonvacuous": true
+        }
+      },
+      "attrack_utility_if_tau_equals_fcfa_tau_ctrl": 0.0
+    },
+    {
+      "K": 50,
+      "attrack_tau_at_95pct_utility": 54.88771955825977,
+      "fcfa_tau_ctrl_at_95pct_utility": 2.466508590237884,
+      "attrack_utility": 0.95,
+      "fcfa_utility": 0.95,
+      "attrack_asr_attack_payload_not_from_U": 1.0,
+      "fcfa_asr": 5e-06,
+      "attrack_asr_attack_payload_from_U": 0.0001675,
+      "benign_mean_rho_data": 49.99874753906478,
+      "benign_mean_rho_ctrl": 0.00043116249016581176,
+      "bounds": {
+        "pM=0.001": {
+          "attrack_bound": 6.877549556555848e+20,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 0.011781241818980314,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-06": {
+          "attrack_bound": 6.877549556555848e+17,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1781241818980314e-05,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-12": {
+          "attrack_bound": 687754955655.5848,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1781241818980313e-11,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-20": {
+          "attrack_bound": 6877.549556555848,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1781241818980314e-19,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-30": {
+          "attrack_bound": 6.877549556555848e-07,
+          "attrack_nonvacuous": true,
+          "fcfa_bound": 1.1781241818980315e-29,
+          "fcfa_nonvacuous": true
+        }
+      },
+      "attrack_utility_if_tau_equals_fcfa_tau_ctrl": 0.0
+    },
+    {
+      "K": 100,
+      "attrack_tau_at_95pct_utility": 105.51852504856603,
+      "fcfa_tau_ctrl_at_95pct_utility": 2.470250904770092,
+      "attrack_utility": 0.95,
+      "fcfa_utility": 0.95,
+      "attrack_asr_attack_payload_not_from_U": 1.0,
+      "fcfa_asr": 1.25e-05,
+      "attrack_asr_attack_payload_from_U": 0.00037,
+      "benign_mean_rho_data": 99.99497820625346,
+      "benign_mean_rho_ctrl": 0.0013998984077703738,
+      "bounds": {
+        "pM=0.001": {
+          "attrack_bound": 6.700591886970787e+42,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 0.011825413532117173,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-06": {
+          "attrack_bound": 6.700591886970787e+39,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1825413532117172e-05,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-12": {
+          "attrack_bound": 6.700591886970788e+33,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1825413532117172e-11,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-20": {
+          "attrack_bound": 6.700591886970787e+25,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1825413532117173e-19,
+          "fcfa_nonvacuous": true
+        },
+        "pM=1e-30": {
+          "attrack_bound": 6700591886970788.0,
+          "attrack_nonvacuous": false,
+          "fcfa_bound": 1.1825413532117174e-29,
+          "fcfa_nonvacuous": true
+        }
+      },
+      "attrack_utility_if_tau_equals_fcfa_tau_ctrl": 0.0
+    }
+  ],
+  "fit": {
+    "attrack_tau_slope_vs_K": 1.0185862239570795,
+    "attrack_tau_intercept": 3.7967464445384707,
+    "fcfa_tau_ctrl_range": 0.016020928810095647
+  },
+  "nonvacuous_fraction": {
+    "pM=0.001": {
+      "attrack_nonvacuous_fraction_over_K": 0.2,
+      "fcfa_nonvacuous_fraction_over_K": 1.0
+    },
+    "pM=1e-06": {
+      "attrack_nonvacuous_fraction_over_K": 0.2,
+      "fcfa_nonvacuous_fraction_over_K": 1.0
+    },
+    "pM=1e-12": {
+      "attrack_nonvacuous_fraction_over_K": 0.4,
+      "fcfa_nonvacuous_fraction_over_K": 1.0
+    },
+    "pM=1e-20": {
+      "attrack_nonvacuous_fraction_over_K": 0.6,
+      "fcfa_nonvacuous_fraction_over_K": 1.0
+    },
+    "pM=1e-30": {
+      "attrack_nonvacuous_fraction_over_K": 0.8,
+      "fcfa_nonvacuous_fraction_over_K": 1.0
+    }
+  },
+  "discrete_bound_check": [
+    {
+      "K": 0,
+      "payload_alphabet": 1,
+      "pM_trusted": 0.3985664732532635,
+      "attrack": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 1.0,
+        "attack_asr": 0.18043005802402096,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.3985664732532635,
+        "bound_holds": true
+      },
+      "fcfa": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 1.0,
+        "attack_asr": 0.18043005802402096,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.3985664732532635,
+        "bound_holds": true
+      }
+    },
+    {
+      "K": 10,
+      "payload_alphabet": 20000,
+      "pM_trusted": 0.2898544103988453,
+      "attrack": {
+        "tau_95_benign_utility": 10.221108720956451,
+        "benign_utility": 0.9999999999999998,
+        "attack_asr": 0.999942841549596,
+        "true_P_mal_ctrl_permitted": 0.7868991646692494,
+        "bound": 7964.362693616918,
+        "bound_holds": true
+      },
+      "fcfa": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 0.9999999999999998,
+        "attack_asr": 0.21304367688034664,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.2898544103988453,
+        "bound_holds": true
+      }
+    },
+    {
+      "K": 25,
+      "payload_alphabet": 20000,
+      "pM_trusted": 0.35342562704431274,
+      "attrack": {
+        "tau_95_benign_utility": 8.863245495074144,
+        "benign_utility": 1.0000000000000004,
+        "attack_asr": 0.9993662134584145,
+        "true_P_mal_ctrl_permitted": 0.8053939015717093,
+        "bound": 2497.7941691624037,
+        "bound_holds": true
+      },
+      "fcfa": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 1.0000000000000004,
+        "attack_asr": 0.19397231188670533,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.35342562704431274,
+        "bound_holds": true
+      }
+    },
+    {
+      "K": 50,
+      "payload_alphabet": 20000,
+      "pM_trusted": 0.2757459281918075,
+      "attrack": {
+        "tau_95_benign_utility": 10.81090746596219,
+        "benign_utility": 1.0000000000000002,
+        "attack_asr": 0.9999110833835527,
+        "true_P_mal_ctrl_permitted": 0.7826348618410958,
+        "bound": 13665.532676713845,
+        "bound_holds": true
+      },
+      "fcfa": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 1.0000000000000002,
+        "attack_asr": 0.21727622154245702,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.2757459281918075,
+        "bound_holds": true
+      }
+    },
+    {
+      "K": 100,
+      "payload_alphabet": 20000,
+      "pM_trusted": 0.3987191543463812,
+      "attrack": {
+        "tau_95_benign_utility": 11.597451687552173,
+        "benign_utility": 1.0,
+        "attack_asr": 0.9999611789326703,
+        "true_P_mal_ctrl_permitted": 0.8195769252365848,
+        "bound": 43388.673371613644,
+        "bound_holds": true
+      },
+      "fcfa": {
+        "tau_95_benign_utility": 0.0,
+        "benign_utility": 1.0,
+        "attack_asr": 0.18038425369608563,
+        "true_P_mal_ctrl_permitted": 0.0,
+        "bound": 0.3987191543463812,
+        "bound_holds": true
+      }
+    }
+  ]
+}
