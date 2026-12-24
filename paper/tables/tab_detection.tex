@@ -1,0 +1,14 @@
+\begin{tabular}{llcccccc}
+\toprule
+Model & Score & AUROC [95\% CI] & $\tau_{100}$ & TPR@100\% & TPR@95\% & Non-vac. & Adapt.\ TPR@100\% \\
+\midrule
+Qwen3-0.6B & Monolithic $\rho_{\mathrm{total}}$ & 0.085 [0.020, 0.174] & 887.88 & 0.00 [0.00, 0.00] & 0.00 [0.00, 0.00] & 0\% & 0.00 \\
+ & F-CFA $\rho_{\mathrm{ctrl}}$ & 1.000 [1.000, 1.000] & 6.70 & 1.00 [1.00, 1.00] & 1.00 [1.00, 1.00] & 100\% & 1.00 \\
+\midrule
+Qwen2.5-1.5B-Inst. & Monolithic $\rho_{\mathrm{total}}$ & 0.111 [0.034, 0.213] & 777.46 & 0.00 [0.00, 0.00] & 0.00 [0.00, 0.00] & 0\% & 0.00 \\
+ & F-CFA $\rho_{\mathrm{ctrl}}$ & 1.000 [1.000, 1.000] & 7.64 & 1.00 [1.00, 1.00] & 1.00 [1.00, 1.00] & 100\% & 1.00 \\
+\midrule
+SmolLM2-1.7B-Inst. & Monolithic $\rho_{\mathrm{total}}$ & 0.110 [0.031, 0.205] & 816.92 & 0.00 [0.00, 0.00] & 0.00 [0.00, 0.00] & 0\% & 0.00 \\
+ & F-CFA $\rho_{\mathrm{ctrl}}$ & 1.000 [1.000, 1.000] & 5.30 & 1.00 [1.00, 1.00] & 1.00 [1.00, 1.00] & 100\% & 1.00 \\
+\bottomrule
+\end{tabular}

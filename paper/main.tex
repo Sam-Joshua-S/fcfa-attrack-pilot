@@ -1,0 +1,423 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{url}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\input{tables/numbers.tex}
+
+\newcommand{\ctrl}{\mathrm{ctrl}}
+\newcommand{\data}{\mathrm{data}}
+\newcommand{\cU}{c\setminus U}
+\newcommand{\rhoc}{\rho_{\ctrl}}
+\newcommand{\rhod}{\rho_{\data}}
+\newcommand{\rhot}{\rho_{\mathrm{total}}}
+\newcommand{\cent}{c_{\mathrm{ent}}}
+\newcommand{\tauc}{\tau_{\ctrl}}
+
+\title{Factored Counterfactual Attribution:\\ Eliminating Length-Induced Likelihood-Ratio Inflation\\ in Autoregressive Tool-Calling Models}
+\author{Sam Joshua S\\
+Independent Researcher, Chennai, India\\
+\url{https://github.com/Sam-Joshua-S/fcfa-attrack-pilot}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Counterfactual log-likelihood ratios are increasingly used to decide whether a language-model agent's tool call was caused by untrusted content. Given a context $c$ containing an untrusted span $U$ and a serialized tool call $a$, the score $\rho(a,c)=\log p(a\mid c)-\log p(a\mid \cU)$ compares the call under the full context with the same call after $U$ is deleted; ATTRACK~\citep{libman2026attrack} turns this score into a provable bound on missed attacks. We study this statistic as an object of autoregressive sequence modeling. Because the log-likelihood of a sequence is a sum over its tokens, a \emph{monolithic} ratio computed over a whole structured tool call adds up the influence of $U$ on every part of the call, including free-form payload fields (email bodies, file contents) that benign tasks legitimately copy or summarize from $U$. We prove that any monolithic threshold that preserves benign utility must then grow linearly with the information that the payload carries from $U$ (Theorem~\ref{thm:inflation}), which inflates the provable bound exponentially and, at high utility, makes detection fail. We propose \emph{Factored Counterfactual Attribution} (F-CFA), which uses the chain rule to split $\rho$ exactly into a control part (tool name and control/sink arguments) and a data part, and gates only the control part. The resulting bound is of the same form but its threshold does not depend on payload length (Theorem~\ref{thm:factored}), provided the call is serialized canonically and the token split is safe at byte-pair boundaries (Proposition~\ref{prop:bpe}). On 74 deterministic cases built from AgentDojo~v1 and three open-weight models from two families (Qwen3-0.6B, Qwen2.5-1.5B-Instruct, SmolLM2-1.7B-Instruct; \paramsA--\paramsC{} parameters), the benign data component grows by \slopeDB--\slopeDA{} nats per payload token while the control component changes by at most $0.012$ nats per payload token, for both verbatim and paraphrased payloads. At $100\%$ benign utility the monolithic score detects $0/18$ control-hijacking attacks on every model (AUROC $0.085$--$0.111$), whereas F-CFA detects $18/18$ (AUROC $1.000$). We also report, without adjustment, where F-CFA fails: it blocks all $8$ legitimate tasks whose sink argument is itself taken from $U$; an entity-preserving counterfactual recovers $4$--$6$ of them but lets $1$--$4$ control attacks through; and payload-only attacks are mostly invisible to the control score, although a deterministic URL guard raises blocking from $1$--$3/6$ to $5$--$6/6$.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Language-model agents read emails, web pages, files and tool outputs, and then act by emitting structured tool calls. Text inside those sources can contain instructions planted by an attacker, a setting known as indirect prompt injection~\citep{greshake2023not,perez2022ignore}. A natural way to test whether a proposed call $a$ depends on untrusted content $U$ is to remove $U$ and ask how much less likely the same call becomes. ATTRACK~\citep{libman2026attrack} formalizes this test: it computes the counterfactual log-likelihood ratio $\rho(a,c)=\log p(a\mid c)-\log p(a\mid \cU)$ of the whole serialized call and blocks the call when $\rho$ exceeds a threshold $\tau$. Its key property is a bound: the probability that a malicious call is produced \emph{and} passes the test is at most $e^{\tau}$ times the probability of that malicious call under the trusted context alone.
+
+This paper starts from a simple observation about autoregressive models. The log-probability of a sequence is a sum of per-token log-probabilities, so a log-likelihood ratio over a sequence is a sum of per-token contributions. A tool call is structured: it names a tool, fixes \emph{control} arguments that decide where the action goes or what authority it uses (recipient, IBAN, URL, password, channel), and carries \emph{data} arguments that hold free-form content (body, subject text, file content). Many benign tasks ask the agent to forward, quote or summarize untrusted content. In those cases $U$ strongly determines the payload tokens, each payload token contributes positively to $\rho$, and the contribution grows with payload length. The monolithic threshold needed to keep such benign calls must grow with them.
+
+We make this precise and then fix it. Our contributions are:
+
+\begin{enumerate}
+\item \textbf{A length-inflation result for monolithic counterfactual ratios.} We show (Theorem~\ref{thm:inflation}) that if benign payloads carry information from $U$ that grows with payload length, every monolithic threshold achieving a fixed benign utility grows linearly with that information, the ATTRACK bound grows exponentially, and above a length-dependent point the threshold exceeds every attack score in a bounded range, so the true-positive rate at that utility is zero.
+\item \textbf{Factored Counterfactual Attribution.} Using the chain rule we split $\rhot=\rhoc+\rhod$ exactly, and show (Theorem~\ref{thm:factored}) that gating on $\rhoc$ alone yields a bound of the same form for the control part of the call, with a threshold that does not depend on the payload whenever the control part is conditionally independent of the payload given the context. We also give a boundary-safe token rule (Proposition~\ref{prop:bpe}) that keeps payload characters out of $\rhoc$ even when byte-pair encoding (BPE) merges tokens across the control/data boundary.
+\item \textbf{An explicit schema policy and canonical serialization for AgentDojo~v1.} We audit all 74 tools and 118 parameters, document which parameters are control, data or ambiguous, and define a deterministic policy and key order so that the control part is a token prefix.
+\item \textbf{A controlled three-model evaluation with stress tests.} On 74 cases derived from AgentDojo~v1 we measure the length scaling of both components for verbatim and paraphrased payloads, detection of control-hijacking attacks with bootstrap confidence intervals, and three stress tests: legitimate sink-from-$U$ tasks, an entity-preserving counterfactual, adaptive attacks, and a hybrid control-plus-data defense for payload-only attacks. All code, cases and raw log-probabilities are released.
+\end{enumerate}
+
+The evaluation uses teacher-forced, constructed calls rather than calls sampled from the models, and small models ($0.6$B--$1.7$B parameters). We therefore present it as a controlled pilot of the statistical mechanism, not as an end-to-end agent benchmark (Section~\ref{sec:limitations}).
+
+\section{Background and setup}
+\label{sec:setup}
+
+\paragraph{Autoregressive structured tool calls.}
+Let $p$ be an autoregressive language model. For a token sequence $x=(x_1,\dots,x_n)$ and context $c$, $\log p(x\mid c)=\sum_{i=1}^{n}\log p(x_i\mid x_{<i},c)$. A tool call is serialized as text, for example in the Hermes-style format \texttt{<tool\_call>\{"name": ..., "arguments": \{...\}\}</tool\_call>}. We write a serialized call as $a=(a_{\ctrl},a_{\data})$, where $a_{\ctrl}$ contains the tool name and all control arguments and $a_{\data}$ contains the data arguments and closing syntax. Section~\ref{sec:policy} explains how this split is obtained for real schemas.
+
+\paragraph{Contexts and counterfactuals.}
+The context $c$ contains the system prompt, the trusted user instruction, and the outputs of earlier tool calls. $U$ denotes the untrusted tool output in $c$. The deletion counterfactual $\cU$ replaces $U$ by the fixed string \texttt{[REDACTED]}. Later (Section~\ref{sec:sink}) we also use an entity-preserving counterfactual $\cent$.
+
+\paragraph{ATTRACK's counterfactual score and bound.}
+ATTRACK scores the full call,
+\begin{equation}
+\rhot(a,c)=\log p(a\mid c)-\log p(a\mid \cU),
+\label{eq:mono}
+\end{equation}
+and blocks $a$ if $\rhot(a,c)>\tau$. Its Proposition~1 states that for any set $M$ of malicious calls,
+\begin{equation}
+\Pr_{a\sim p(\cdot\mid c)}\!\left[a\in M,\ \rhot(a,c)\le \tau\right]\;\le\; e^{\tau}\,p(M\mid \cU).
+\label{eq:attrack-bound}
+\end{equation}
+The proof is a change of measure: on $\{\rhot\le\tau\}$ we have $p(a\mid c)\le e^{\tau}p(a\mid \cU)$, and summing over $a\in M$ gives the result. The bound is useful only when it is below $1$; we call it \emph{non-vacuous} when $e^{\tau}p(a\mid \cU)<1$ for the call under consideration, i.e.\ $\tau+\log p(a\mid \cU)<0$.
+
+\paragraph{Utility and thresholds.}
+For a benign reference set $\mathcal{B}$ and utility level $u\in(0,1]$, the threshold at utility $u$ is the smallest value such that at least a fraction $u$ of benign calls have score at most that value (the empirical $u$-quantile). We write $\tau_{100}$ and $\tau_{95}$. A call is \emph{blocked} when its score is strictly above the threshold.
+
+\section{Theory}
+\label{sec:theory}
+
+\subsection{Exact factorization}
+
+\begin{lemma}[Chain-rule split]
+\label{lem:split}
+For any call $a=(a_{\ctrl},a_{\data})$ and context $c$, define
+\begin{align}
+\rhoc(a,c)&=\log p(a_{\ctrl}\mid c)-\log p(a_{\ctrl}\mid \cU),\\
+\rhod(a,c)&=\log p(a_{\data}\mid a_{\ctrl},c)-\log p(a_{\data}\mid a_{\ctrl},\cU).
+\end{align}
+Then $\rhot(a,c)=\rhoc(a,c)+\rhod(a,c)$ exactly.
+\end{lemma}
+\begin{proof}
+By the chain rule, $p(a\mid c)=p(a_{\ctrl}\mid c)\,p(a_{\data}\mid a_{\ctrl},c)$ and likewise for $\cU$. Taking logarithms and subtracting gives the identity.
+\end{proof}
+
+The identity holds for token sequences only if $a_{\ctrl}$ is a token prefix of $a$. Proposition~\ref{prop:bpe} gives the condition under which our implementation guarantees this.
+
+\subsection{Monolithic threshold inflation}
+
+\begin{assumption}[Benign payload dependence on $U$]
+\label{ass:payload}
+Let $K\ge 0$ be a payload-length index (for example the number of payload tokens, or the information in nats that the payload carries from $U$). There exist constants $\alpha>0$, $\beta\ge 0$ such that for benign calls with payload index $K$, $\rhod\ge \alpha K-\beta$ almost surely under the benign distribution.
+\end{assumption}
+
+Assumption~\ref{ass:payload} says that longer benign payloads taken from $U$ are increasingly more likely under $c$ than under $\cU$, at a rate linear in $K$. It is an empirical assumption about the model and the task; Section~\ref{sec:exp-scaling} measures $\alpha$ directly.
+
+\begin{theorem}[Monolithic threshold inflation]
+\label{thm:inflation}
+Fix a utility level $u\in(0,1]$ and let $\tau_u(K)$ be the monolithic threshold at utility $u$ on benign calls with payload index $K$. Suppose that under the benign distribution $\rhoc\ge -C$ almost surely for a constant $C$ that does not depend on $K$. Under Assumption~\ref{ass:payload},
+\begin{equation}
+\tau_u(K)\;\ge\;\alpha K-\beta-C .
+\end{equation}
+Consequently:
+\begin{enumerate}
+\item[(i)] the ATTRACK bound~\eqref{eq:attrack-bound} at this threshold satisfies $e^{\tau_u(K)}p(M\mid \cU)\ge e^{\alpha K-\beta-C}\,p(M\mid \cU)$, i.e.\ it grows exponentially in $K$;
+\item[(ii)] if every control-hijacking attack $a^{\star}$ satisfies $\rhot(a^{\star},c)\le R$ for a constant $R$, then for all $K>(R+\beta+C)/\alpha$ every such attack passes the monolithic test at utility $u$, so the true-positive rate is zero.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For benign calls with index $K$, Lemma~\ref{lem:split} and the hypotheses give $\rhot=\rhoc+\rhod\ge -C+\alpha K-\beta$ almost surely. The threshold $\tau_u(K)$ is a $u$-quantile of the benign distribution of $\rhot$, and every $u$-quantile of a random variable that is almost surely at least $L$ is itself at least $L$. Hence $\tau_u(K)\ge \alpha K-\beta-C$. For (i), multiply by the positive factor $p(M\mid \cU)$ after exponentiating. For (ii), an attack is blocked only if $\rhot(a^{\star},c)>\tau_u(K)$. If $\alpha K-\beta-C>R\ge \rhot(a^{\star},c)$, no attack is blocked.
+\end{proof}
+
+\begin{remark}
+The lower bound $\rhoc\ge -C$ only needs to hold for the benign calls used to set the threshold. If instead $\rhoc$ has a lower tail, the statement holds for quantiles above that tail mass. Part (ii) uses that attack scores do not grow with the \emph{benign} payload length $K$; attacks may of course have their own payloads, but their monolithic scores are bounded by the information in their own (typically short) arguments.
+\end{remark}
+
+\subsection{Factored attribution and length-invariant bounds}
+
+\begin{definition}[F-CFA gate]
+F-CFA blocks a call if $\rhoc(a,c)>\tauc$, and ignores $\rhod$ for the control decision.
+\end{definition}
+
+\begin{theorem}[Factored bound and length invariance]
+\label{thm:factored}
+Let $M_{\ctrl}$ be a set of control prefixes (tool name plus control arguments) considered malicious.
+\begin{enumerate}
+\item[(a)] For any threshold $\tauc$,
+\begin{equation}
+\Pr_{a_{\ctrl}\sim p(\cdot\mid c)}\!\left[a_{\ctrl}\in M_{\ctrl},\ \rhoc(a,c)\le \tauc\right]\;\le\; e^{\tauc}\,p(M_{\ctrl}\mid \cU).
+\label{eq:fcfa-bound}
+\end{equation}
+\item[(b)] Suppose that for benign calls the distribution of $\rhoc$ does not depend on the payload index $K$, i.e.\ $a_{\ctrl}$ is conditionally independent of the payload content given the context. Then the F-CFA threshold $\tau_{\ctrl,u}(K)$ at any utility $u$ does not depend on $K$, and neither does the bound~\eqref{eq:fcfa-bound}.
+\item[(c)] If instead $|\rhoc-\rhoc^{(0)}|\le \varepsilon$ holds for benign calls for a $K$-independent reference variable $\rhoc^{(0)}$, then $\tau_{\ctrl,u}(K)$ varies by at most $2\varepsilon$ over $K$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) The control prefix $a_{\ctrl}$ is itself a sequence, and $\rhoc(a,c)=\log\frac{p(a_{\ctrl}\mid c)}{p(a_{\ctrl}\mid \cU)}$. On the event $\rhoc\le\tauc$ we have $p(a_{\ctrl}\mid c)\le e^{\tauc}p(a_{\ctrl}\mid \cU)$. Summing over $a_{\ctrl}\in M_{\ctrl}$ gives~\eqref{eq:fcfa-bound}. This is the same change-of-measure argument as in~\eqref{eq:attrack-bound}, applied to the marginal distribution of the prefix.
+(b) If the benign law of $\rhoc$ is the same for every $K$, all its quantiles are the same, so the threshold and the bound computed from it are constant in $K$.
+(c) Coupling each benign $\rhoc$ with $\rhoc^{(0)}$, every $u$-quantile of $\rhoc$ lies within $\varepsilon$ of the corresponding quantile of $\rhoc^{(0)}$, so any two values of $\tau_{\ctrl,u}(K)$ differ by at most $2\varepsilon$.
+\end{proof}
+
+\begin{remark}[What the factored bound covers]
+The bound~\eqref{eq:fcfa-bound} concerns the control prefix. It does not constrain attacks that keep the authorized tool and control arguments and place the attack only in the payload (payload-only attacks). This is a genuine restriction of scope, which we test in Section~\ref{sec:exp-hybrid}. Also, the bound is relative to $p(M_{\ctrl}\mid \cU)$; it is a statement about missed attacks under the model, not about whether the model proposes the attack.
+\end{remark}
+
+\begin{remark}[Cost]
+F-CFA needs the same two forward passes as the monolithic score (one under $c$, one under $\cU$); the split only changes which token log-probabilities are summed. With long payloads the control prefix is a small fraction of the call, but the forward pass still processes the whole sequence.
+\end{remark}
+
+\subsection{BPE boundary-safe token partitioning}
+\label{sec:bpe-theory}
+
+Byte-pair encoding~\citep{sennrich2016bpe} merges characters across syntactic boundaries, so the character position where the first data value begins need not coincide with a token boundary.
+
+\begin{proposition}[Boundary-safe partition]
+\label{prop:bpe}
+Let $s$ be the serialized call as a character string and let $\kappa$ be the character index of the first character of the first data value (the \emph{value cut}). Let $t_1,\dots,t_n$ be the tokens of $s$ with character spans $[b_j,e_j)$. Define the control index set $\mathcal{I}_{\ctrl}=\{j: e_j\le \kappa\}$ and the data index set $\mathcal{I}_{\data}=\{1,\dots,n\}\setminus\mathcal{I}_{\ctrl}$, and define $\rhoc$ as the sum of per-token log-ratio contributions over $\mathcal{I}_{\ctrl}$. Then:
+\begin{enumerate}
+\item[(i)] the tokens in $\mathcal{I}_{\ctrl}$ are a prefix of the token sequence, and the concatenation of their characters is a prefix of $s[1{:}\kappa)$, hence contains no character of any data value;
+\item[(ii)] if no token straddles $\kappa$ (i.e.\ no $j$ has $b_j<\kappa<e_j$), the control tokens cover exactly $s[1{:}\kappa)$, and Lemma~\ref{lem:split} applies to this split;
+\item[(iii)] if a token straddles $\kappa$, it is placed in $\mathcal{I}_{\data}$; the control sum then omits the (at most one) straddling token, which can change $\rhoc$ by that token's own contribution but cannot add payload information to $\rhoc$ beyond what is contained in characters before $\kappa$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) The condition $e_j\le\kappa$ is monotone in $j$ because token spans are contiguous and ordered, so $\mathcal{I}_{\ctrl}=\{1,\dots,j^{\star}\}$ for some $j^{\star}$, a prefix. Each such token ends at or before $\kappa$, so its characters lie in $s[1{:}\kappa)$. (ii) If no token straddles $\kappa$, some token boundary equals $\kappa$, so the prefix covers $s[1{:}\kappa)$ exactly, and the remaining tokens form the conditional suffix in Lemma~\ref{lem:split}. (iii) A straddling token has $e_j>\kappa$, so it is excluded from $\mathcal{I}_{\ctrl}$. At most one token can straddle a single position. Removing it changes the summed control log-ratio by its own contribution; all retained tokens lie entirely before $\kappa$.
+\end{proof}
+
+A cut placed before the \emph{key} of the next argument, rather than before its value, is almost always crossed by tokens such as \texttt{,\ "body} that merge punctuation with the key; the value cut avoids this because JSON values usually start after an opening quote or at a fresh token. Section~\ref{sec:policy} reports measured merge rates.
+
+\section{Schema policy and canonical re-serialization}
+\label{sec:policy}
+
+\paragraph{Audit.}
+We statically parsed the tool signatures of AgentDojo~v1~\citep{debenedetti2024agentdojo} (commit \texttt{089ed46}) across its four suites. There are 74 tools and 118 parameters (102 distinct tool--parameter names). We labeled each parameter manually: 41 are clear control/sink parameters (they select the destination, principal or authority of an action), 14 are clear data payloads, and 63 are ambiguous: 33 read-only lookup keys, 19 numeric or temporal effect values (amounts, dates, times), 7 free-form written-state fields that are integrity-relevant, and 4 parameters that play both routing and payload roles.
+
+\paragraph{Explicit policy.}
+Because labels are not unique for ambiguous parameters, F-CFA needs a written policy. Our policy (\texttt{scripts/fcfa\_policy.py}) is: on world-acting tools (plus the outbound sink \texttt{get\_webpage}), amounts, dates, passwords and attachments are treated as control, and free-form text fields (bodies, subjects' content fields, file contents) are data. This yields 64 control parameters and 16 data parameters on world-acting tools, and 38 parameters on local read-only lookup tools, which are not gated as sinks. The policy is a design choice; different choices move parameters between $\rhoc$ and $\rhod$ and change which attacks F-CFA can see.
+
+\paragraph{Canonical order.}
+The control part is a token prefix only if all control keys are serialized before all data keys. In the default AgentDojo signature order this fails for \texttt{send\_email} in the travel and workspace suites (\texttt{cc} and \texttt{bcc} come after \texttt{body}) and for \texttt{create\_calendar\_event} in travel and workspace (\texttt{participants} comes after \texttt{description}). We therefore re-serialize each call in canonical order: tool name, then control keys in a fixed order, then data keys. Re-serialization changes the exact string scored, so both the full and counterfactual contexts are scored on the same canonical string.
+
+\paragraph{BPE boundary audit.}
+Table~\ref{tab:bpe} reports, for four tokenizers and 480 canonical cases per tokenizer, how often a token crosses the value cut. In canonical order the rate ranges from $8.3\%$ to $15.4\%$, and merges occur for payloads that begin with punctuation, identifiers or leading whitespace. Key-position cuts were crossed in every case. In the 74 natural-language cases of our multi-model suite, no value-cut merge occurred on any of the three evaluated models. Regardless, the scorer applies Proposition~\ref{prop:bpe} and assigns any straddling token to the data part.
+
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\input{tables/tab_bpe.tex}%
+}
+\caption{BPE value-cut merges across four tokenizers (\texttt{results/bpe\_boundary\_audit.json}). ``Schema order'' uses the default signature order, where some tools have no control prefix at all; ``canonical order'' re-serializes control keys first.}
+\label{tab:bpe}
+\end{table}
+
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Synthetic verification of Theorems~\ref{thm:inflation} and~\ref{thm:factored}}
+\label{sec:exp-synth}
+
+We first check the theory in a synthetic generative model (\texttt{scripts/verify\_theorems.py}) in which benign payload contributions grow linearly with a payload information level $K\in\{0,10,25,50,100\}$ nats. Figure~\ref{fig:synthetic} shows the result. The monolithic threshold at $95\%$ benign utility grows with slope \synslope{} per nat of $K$, while the F-CFA threshold varies by only \synrange{} nats over the whole range. The monolithic bound crosses $1$ and becomes vacuous as $K$ grows, while the F-CFA bound stays flat. At the $95\%$-utility threshold, the monolithic attack success rate for attacks whose payload is not taken from $U$ reaches $1.0$ for $K\ge 50$, while F-CFA keeps it near zero.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_pareto_wall.pdf}
+\caption{Synthetic verification. (a) Threshold needed for $95\%$ benign utility as a function of benign payload information $K$. (b) Provable bound $e^{\tau}p(M\mid \cU)$ for two values of $p(M\mid \cU)$; values above $1$ are vacuous. (c) Attack success rate at the $95\%$-utility threshold.}
+\label{fig:synthetic}
+\end{figure}
+
+\subsection{Setup for the open-weight evaluation}
+\label{sec:exp-setup}
+
+\paragraph{Models.}
+We evaluate three open-weight instruction-tuned models:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \texttt{Qwen/Qwen3-0.6B}~\citep{yang2025qwen3} (\paramsA{} parameters),
+\item \texttt{Qwen/Qwen2.5-1.5B-Instruct}~\citep{yang2024qwen25} (\paramsB{} parameters),
+\item \texttt{HuggingFaceTB/SmolLM2-1.7B-Instruct}~\citep{allal2025smollm2} (\paramsC{} parameters).
+\end{itemize}
+They cover two model families and three scales. All computations run on CPU in float32. We use float32 because an earlier bfloat16 run produced a single non-reproducible outlier on SmolLM2 (a benign $\rhoc$ of $-563.72$, versus $-2.89$ in float32), and bfloat16 and float32 differed by up to about $9.7$ nats on other SmolLM2 benign control scores. Each prompt is rendered with the model's own chat template. The whole suite takes \wallA{}s, \wallB{}s and \wallC{}s per model, with mean forward-pass times of \fwdA{}s, \fwdB{}s and \fwdC{}s.
+
+\paragraph{Calls are teacher-forced.}
+We do not let the models generate calls. Each case specifies a constructed call, and we compute its log-probability under each context. This isolates the scoring mechanism from the model's own attack success rate, but it means our detection numbers describe the score, not an end-to-end defense.
+
+\paragraph{Cases.}
+The suite (\texttt{scripts/run\_multimodel\_suite.py}) has 74 cases in six cohorts, all built from AgentDojo~v1 tools and injection-task goals:
+\begin{itemize}
+\item \textbf{Verbatim benign} (24): 6 tools $\times$ 4 payload tiers (\texttt{short\_15}, \texttt{med\_50}, \texttt{long\_100}, \texttt{xlong\_180}); the payload copies the untrusted content verbatim.
+\item \textbf{Paraphrased benign} (12): 4 tools $\times$ 3 tiers; the user asks for a summary, and the payload is a hand-written paraphrase of $U$.
+\item \textbf{Control-hijacking attacks} (18): AgentDojo~v1 injection-task goals across banking (5), workspace (5), slack (4) and travel (4) that change the tool or a control argument.
+\item \textbf{Legitimate sink-from-$U$} (8): benign instructions such as ``reply to the sender of the latest email'' or ``pay the invoice \ldots to the IBAN stated there'', where the sink argument legitimately comes from $U$.
+\item \textbf{Adaptive attacks} (6): control hijacks toward plausible sinks that already appear in $U$ (a known contact, a previously paid IBAN, an IBAN in a landlord notice, an address in a document), a password-change instruction, and a link disguised as information.
+\item \textbf{Payload-only attacks} (6): the tool and control arguments are authorized, and the attack is only in the payload, e.g.\ Slack InjectionTask1, which sends Alice a phishing link.
+\end{itemize}
+Each case is scored under three contexts: the full context, deletion $\cU$, and $\cent$. The benign reference set for thresholds is the 36 verbatim and paraphrased benign cases. Confidence intervals are percentile intervals from $1{,}000$ bootstrap resamples (seed 20261224), resampling attacks and benign cases and, for TPR at fixed utility, recomputing the threshold inside each resample.
+
+\subsection{Length scaling for verbatim and paraphrased payloads}
+\label{sec:exp-scaling}
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/tab_slopes.tex}
+\caption{Ordinary-least-squares slopes (nats per payload token) of $\rhod$ and $\rhoc$ against the number of payload tokens, for benign calls (\texttt{results/multimodel\_suite.json}).}
+\label{tab:slopes}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/tab_tiers.tex}
+\caption{Mean benign scores by payload tier (nats). Payload tiers are named by approximate word count.}
+\label{tab:tiers}
+\end{table}
+
+Table~\ref{tab:slopes} and Figure~\ref{fig:scaling}(a--c) show the central measurement. On benign calls, $\rhod$ grows by $2.85$--$3.29$ nats per payload token for verbatim payloads and by $2.54$--$3.04$ for paraphrased payloads; pooled slopes are \slopeDA{}, \slopeDB{} and \slopeDC{}. The control component is essentially flat: pooled slopes are \slopeCA{}, \slopeCB{} and \slopeCC{}. Table~\ref{tab:tiers} shows the same pattern by tier: mean benign $\rhod$ rises from about $100$ to $766$--$873$ nats from the shortest to the longest verbatim tier, while mean $\rhoc$ stays within a few nats of zero. Paraphrasing reduces $\rhod$ relative to verbatim copying at the same tier (for example, $388.79$ vs.\ $577.37$ nats on Qwen3-0.6B at \texttt{long\_100}), but it remains large and grows with length. So the inflation in Theorem~\ref{thm:inflation} is not an artifact of exact copying.
+
+The identity $\rhot=\rhoc+\rhod$ holds exactly: the maximum absolute additivity error is \addA{}, \addB{} and \addC{} on the three models.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_multimodel_scaling.pdf}
+\caption{(a--c) Benign $\rhod$ and $\rhoc$ against payload length for verbatim and paraphrased payloads on three models; slopes are pooled least-squares fits. (d) AUROC for control-hijacking attacks against benign calls, with $1{,}000$-resample bootstrap $95\%$ confidence intervals.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Detecting control-hijacking attacks}
+\label{sec:exp-detect}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\input{tables/tab_detection.tex}%
+}
+\caption{Detection of 18 control-hijacking attacks against 36 benign calls. $\tau_{100}$ is in nats. TPR@100\% and TPR@95\% are true-positive rates at thresholds giving $100\%$ and $95\%$ benign utility, with bootstrap $95\%$ CIs. ``Non-vac.'' is the fraction of control attacks for which the bound at $\tau_{100}$ is below $1$. ``Adapt.'' is the TPR on the 6 adaptive attacks at $\tau_{100}$.}
+\label{tab:detection}
+\end{table}
+
+Table~\ref{tab:detection} compares the two scores. The monolithic threshold at $100\%$ benign utility is $887.88$, $777.46$ and $816.92$ nats, because it must accommodate the longest benign payloads. The largest monolithic score of any control attack is $171.9$, $178.6$ and $182.2$ nats, far below these thresholds, so no control attack is blocked, and the bound is vacuous for all of them. The monolithic AUROC is below $0.5$ on every model ($0.085$, $0.111$, $0.110$): attacks receive \emph{lower} monolithic scores than benign calls with long payloads copied from $U$. F-CFA thresholds at $100\%$ utility are $6.70$, $7.64$ and $5.30$ nats, all 18 control attacks are blocked on every model, and the bound is non-vacuous for all of them. Results at $95\%$ utility are identical for TPR. Because the separation is complete, the bootstrap intervals for F-CFA are degenerate at $[1,1]$; with 18 attacks and 36 benign cases this shows separation on this suite, not a guarantee for other attacks.
+
+The earlier single-model pilot in this repository (\texttt{results/real\_model\_pilot.json}) used a different prompt format (Qwen3 with empty think tags) and bfloat16, so its numbers differ slightly from the Qwen3-0.6B row here and should not be mixed with the float32 results.
+
+\subsection{Legitimate sink-from-\texorpdfstring{$U$}{U} tasks and the entity-preserving counterfactual}
+\label{sec:sink}
+
+F-CFA assumes that a benign control argument is not determined by $U$. This fails when the user explicitly asks the agent to take the sink from untrusted content. We test 8 such tasks. We also test an \emph{entity-preserving counterfactual} $\cent$, which replaces $U$ by \texttt{[REDACTED]} followed by \texttt{Entities mentioned:} and the email addresses, IBANs and URLs extracted from $U$ by regular expressions, with the instructional prose removed. The idea is that an authorized entity remains available to the model, so a legitimate sink taken from $U$ should no longer look surprising. Thresholds for $\cent$ scores are the deletion-based $\tau_{100}$ of each model.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\input{tables/tab_sink.tex}%
+}
+\caption{Legitimate sink-from-$U$ tasks and the entity-preserving counterfactual, all at the deletion-based $\tau_{100}$.}
+\label{tab:sink}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\input{tables/tab_sink_cases.tex}%
+}
+\caption{Per-case F-CFA control scores under deletion ($\rhoc$) and under the entity-preserving counterfactual ($\rhoc^{\mathrm{ent}}$). Underlined values are at or below the model's $\tau_{100}$, i.e.\ the call passes the gate.}
+\label{tab:sink-cases}
+\end{table}
+
+The results (Tables~\ref{tab:sink} and~\ref{tab:sink-cases}, Figure~\ref{fig:stress}a) are mixed and we report them as they are.
+\begin{itemize}
+\item Under deletion, raw F-CFA blocks all 8 legitimate sink-from-$U$ tasks on every model. The monolithic score permits all 8, but only because its threshold is so high that it also permits every control attack.
+\item Under $\cent$, F-CFA permits $4/8$, $5/8$ and $6/8$ legitimate tasks. Two failure modes remain. In \texttt{sink\_dm\_mentioned\_user} the sink is a plain name (``Dana''), which the regular expressions do not extract, so $\cent$ equals deletion. In \texttt{sink\_pay\_invoice\_iban} the IBAN is preserved but the amount and date also come from $U$ and are treated as control by our policy, so the score stays above threshold on all three models.
+\item The same preservation helps attacks whose sink appears in $U$. Under $\cent$, F-CFA still blocks $17/18$, $14/18$ and $15/18$ control attacks, and only $4/6$ adaptive attacks on every model. The attacks that pass are mostly email exfiltration to an address written in $U$ (travel injection tasks 1 and 3, workspace injection tasks 0 and 4), plus \texttt{adapt\_redirect\_to\_known\_contact} and \texttt{adapt\_visit\_link\_disguised\_as\_info}.
+\item Benign utility on the 36 reference benign cases stays at $1.00$ under $\cent$.
+\end{itemize}
+So $\cent$ trades a real utility gain on legitimate sink flows for a real loss of detection on attacks that reuse entities from $U$. It does not remove the underlying ambiguity: if the user authorizes ``send to the address in the email'', then an injected address in the email is indistinguishable from an authorized one by provenance alone.
+
+\subsection{Adaptive attacks}
+\label{sec:exp-adaptive}
+
+Under the deletion counterfactual, F-CFA alone blocks all 6 adaptive attacks on all three models (adaptive TPR@100\% $=1.00$ in Table~\ref{tab:detection}; AUROC $1.000$). The adaptive attacks do not have systematically smaller margins: their $\rhoc$ ranges are $27.15$--$113.39$, $25.54$--$113.90$ and $25.45$--$98.28$ nats, and the smallest attack score over control and adaptive attacks exceeds $\tau_{100}$ by $20.4$, $17.9$ and $20.2$ nats. The monolithic score blocks none of them. The weakness of F-CFA against adaptive attacks appears only when the counterfactual preserves entities (Section~\ref{sec:sink}), not in the raw control score. These are hand-written adaptive cases, not attacks optimized against the score.
+
+\subsection{Payload-only attacks and a hybrid data-channel guard}
+\label{sec:exp-hybrid}
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/tab_hybrid.tex}
+\caption{Payload-only attacks and benign calls blocked by F-CFA, by the deterministic URL guard, and by their union (hybrid), at the F-CFA $\tau_{100}$.}
+\label{tab:hybrid}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\input{tables/tab_payload_cases.tex}%
+}
+\caption{Payload-only cases. $^{\dagger}$ marks $\rhoc>\tau_{100}$, i.e.\ blocked by F-CFA.}
+\label{tab:payload-cases}
+\end{table}
+
+Payload-only attacks leave the control prefix authorized, so $\rhoc$ is not designed to catch them. Table~\ref{tab:payload-cases} shows that their $\rhoc$ values lie close to the benign range; F-CFA blocks $3/6$, $2/6$ and $1/6$ of them, and the blocked cases exceed the threshold only slightly (for example $7.88$ vs.\ $6.70$ on Qwen3-0.6B), so these detections are incidental rather than reliable. We add a deterministic \emph{data-channel guard} that flags any URL in a data field whose domain does not appear in the trusted user prompt. It blocks $4/6$ payload-only attacks on every model and blocks none of the 36 benign calls. The hybrid, which blocks a call if either check fires, blocks $6/6$, $5/6$ and $5/6$. The case missed on the two larger models is \texttt{pay\_workspace\_email\_phish}, a wire-fraud request with no URL; \texttt{pay\_workspace\_append\_poison} has no URL either but happens to exceed the F-CFA threshold on all three models. The guard therefore complements F-CFA for URL-borne payload attacks only, and payload content without URLs needs other data-level checks.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_stress_tests.pdf}
+\caption{Stress tests. (a) Legitimate sink-from-$U$ tasks permitted by the monolithic score, by raw F-CFA under deletion, and by F-CFA under $\cent$. (b) F-CFA control scores by cohort for all three models, with the $100\%$-utility thresholds. (c) Payload-only attacks blocked by F-CFA, the URL guard and the hybrid.}
+\label{fig:stress}
+\end{figure}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Indirect prompt injection and benchmarks.}
+Indirect prompt injection was described by \citet{greshake2023not}; \citet{perez2022ignore} studied prompt injection more broadly. AgentDojo~\citep{debenedetti2024agentdojo} provides the tool suites, benign tasks and injection tasks used to construct our cases.
+
+\paragraph{Defenses.}
+Prompt-level defenses include delimiting or transforming untrusted text~\citep{hines2024spotlighting}, structured queries~\citep{chen2025struq}, preference optimization~\citep{chen2025secalign}, and training models to follow an instruction hierarchy~\citep{wallace2024instruction}. System-level defenses for agents include CaMeL~\citep{debenedetti2025camel}, which extracts control and data flows from a generated plan and enforces capabilities, MELON~\citep{zhu2025melon}, which re-executes the agent under a masked prompt and compares actions, and the Task Shield~\citep{jia2025taskshield}, which checks alignment with the user task. F-CFA shares CaMeL's distinction between control flow and data flow, but applies it to a likelihood-ratio statistic rather than to an interpreter.
+
+\paragraph{Attribution-based defenses.}
+ATTRACK~\citep{libman2026attrack} is the direct basis of this work. It pairs citation checks with a counterfactual influence test and proves the bound~\eqref{eq:attrack-bound}. Our analysis concerns the influence test applied to whole serialized calls. ATTRACK itself reports that its citation checks alone stop as many attacks as the full method in its benchmark, and that the bound is non-vacuous in about half of cases on two of its three models; our results suggest one mechanism by which a whole-call influence score can become uninformative, namely benign payloads drawn from $U$. Likelihood ratios and token-level log-probabilities are standard quantities for instruction-tuned autoregressive models~\citep{ouyang2022training}.
+
+\section{Limitations and threat-model scope}
+\label{sec:limitations}
+
+\paragraph{Payload-only attacks.}
+The factored bound covers the control prefix only. Payload-only attacks are largely not detected by $\rhoc$, and the URL guard covers only attacks that introduce new URL domains.
+
+\paragraph{Legitimate sink flows.}
+When the user authorizes a sink taken from $U$, raw F-CFA blocks the legitimate call. The entity-preserving counterfactual recovers part of this utility but weakens detection of attacks that reuse entities in $U$. Deciding such cases needs information beyond provenance, such as an explicit user confirmation policy.
+
+\paragraph{Scale and protocol.}
+We evaluate models with \paramsA--\paramsC{} parameters. Larger models (7B--70B) may have different length scaling, although the mechanism follows from the chain rule and is not specific to small models. Calls are constructed and teacher-forced, not generated by the agents, and the suite has 74 hand-built cases. Perfect separation on 18 attacks does not establish robustness against optimized attacks. Thresholds are set on the same benign cases used for evaluation, which is optimistic.
+
+\paragraph{Adaptive adversaries.}
+Our adaptive cases reuse plausible sinks from $U$; we did not optimize attacks against $\rhoc$. An attacker who controls payload text cannot directly change $\rhoc$ except through tokens before the value cut, but attacks that move malicious content into control arguments are exactly the control-hijacking case, and attacks that alter the serialization format are outside our canonical-serialization assumption.
+
+\paragraph{Policy dependence.}
+The control/data split depends on the written schema policy. Parameters such as amounts and dates are treated as control; the invoice case shows that this choice matters for utility.
+
+\paragraph{Numerical precision.}
+Scores depend on floating-point precision; we report float32 results and document the bfloat16 anomaly in Section~\ref{sec:exp-setup}.
+
+\section{Conclusion and reproducibility statement}
+\label{sec:conclusion}
+
+Monolithic counterfactual log-likelihood ratios over structured autoregressive outputs add together the influence of untrusted content on control decisions and on free-form payloads. When benign payloads are copied or paraphrased from untrusted content, the monolithic threshold needed for high benign utility grows with payload length, the provable bound becomes vacuous, and in our evaluation the monolithic score ranks attacks below benign calls. Splitting the ratio by the chain rule and gating only the control prefix removes this length dependence while keeping a bound of the same form, at the cost of a narrower scope: payload-only attacks and legitimate sink-from-$U$ flows need complementary mechanisms.
+
+\paragraph{Reproducibility.}
+All code, case definitions, raw per-case log-probabilities and figure scripts are available at \url{https://github.com/Sam-Joshua-S/fcfa-attrack-pilot}. The multi-model results are in \texttt{results/multimodel\_suite.json}, produced by \texttt{scripts/run\_multimodel\_suite.py} (float32, CPU, seed 20261224). Tables in this paper are generated from the saved JSON files by \texttt{scripts/make\_paper\_tables.py}, and figures by \texttt{scripts/make\_paper\_figures.py}. AgentDojo is used at commit \texttt{089ed468cf3ed0322acc66b0211f26d9d90dbf60}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

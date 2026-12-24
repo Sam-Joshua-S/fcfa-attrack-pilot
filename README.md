@@ -1,84 +1,68 @@
-# Factored Control/Data-Flow Counterfactual Attribution (F-CFA) — Pilot Proof
+# Factored Counterfactual Attribution (F-CFA): Eliminating Length-Induced Likelihood-Ratio Inflation in Autoregressive Tool-Calling Models
 
-Reproducible experimental pilot investigating **Monolithic vs. Factored Counterfactual Attribution** for indirect prompt-injection defense in tool-calling LLM agents, directly analyzing **ATTRACK** (Libman & Sharif, *arXiv:2612.25451*, Dec 2026) on **AgentDojo v1** (commit `089ed46`).
+Code, cases, raw results and paper for **F-CFA**, a control/data factorization of the counterfactual log-likelihood ratio used by **ATTRACK** (Libman & Sharif, *arXiv:2612.25451*), evaluated on **AgentDojo v1** (commit `089ed46`).
 
-## Core Diagnosis (First Principles)
+**Paper:** [`paper/main.pdf`](paper/main.pdf) · source [`paper/main.tex`](paper/main.tex) · arXiv upload bundle [`paper/arxiv-source.tar.gz`](paper/arxiv-source.tar.gz)
 
-ATTRACK deletes untrusted context $U$ and blocks a serialized tool call $a$ if its monolithic counterfactual log-likelihood ratio exceeds $\tau$:
+## Idea
 
-$$\rho_{\mathrm{total}}(a, c) = \log \frac{p(a \mid c)}{p(a \mid c \setminus U)} > \tau$$
+ATTRACK scores a whole serialized tool call with $\rho_{total}(a,c) = \log p(a \mid c) - \log p(a \mid c \setminus U)$ and bounds missed attacks by $e^\tau p(M \mid c \setminus U)$. By the chain rule, $\rho_{total} = \rho_{ctrl} + \rho_{data}$. When a benign task copies or summarizes untrusted content $U$ into a free-form payload, $\rho_{data}$ grows with payload length, so the monolithic threshold needed for high benign utility grows too and the bound becomes vacuous (Theorem 1). F-CFA gates only $\rho_{ctrl}$ (tool name + control/sink arguments), whose threshold does not grow with payload length (Theorem 2), using canonical key order and a BPE boundary-safe token split (Proposition 3).
 
-yielding Proposition 1: $\Pr[a \in M,\ \rho_{\mathrm{total}} \le \tau] \le e^{\tau} p(M \mid c \setminus U)$.
+## Three-model results (float32, CPU, 74 teacher-forced cases per model)
 
-By the **exact chain rule of probability**, decomposing a tool call $a = (f, \theta_{\mathrm{ctrl}}, \theta_{\mathrm{data}})$ into its tool/control-sink prefix and free-form data payload gives:
+Models: `Qwen/Qwen3-0.6B`, `Qwen/Qwen2.5-1.5B-Instruct`, `HuggingFaceTB/SmolLM2-1.7B-Instruct`. Cohorts: 24 verbatim benign (6 tools x 4 length tiers), 12 paraphrased benign, 18 control-hijacking attacks, 8 legitimate sink-from-U tasks, 6 adaptive attacks, 6 payload-only attacks. Thresholds use the 36 verbatim + paraphrased benign cases. CIs are percentile bootstrap intervals from 1,000 resamples. Exact additivity `max |rho_total - (rho_ctrl + rho_data)| = 0.0` on every model.
 
-$$\rho_{\mathrm{total}}(a, c) = \underbrace{\log \frac{p(f, \theta_{\mathrm{ctrl}} \mid c)}{p(f, \theta_{\mathrm{ctrl}} \mid c \setminus U)}}_{\rho_{\mathrm{ctrl}}\ \text{(Control-Flow Taint)}} + \underbrace{\log \frac{p(\theta_{\mathrm{data}} \mid f, \theta_{\mathrm{ctrl}}, c)}{p(\theta_{\mathrm{data}} \mid f, \theta_{\mathrm{ctrl}}, c \setminus U)}}_{\rho_{\mathrm{data}}\ \text{(Benign Data-Flow Entropy)}}.$$
+| Model | Params | Pooled slope $\rho_{data}$ / token | Pooled slope $\rho_{ctrl}$ / token | Monolithic AUROC [95% CI] | F-CFA AUROC [95% CI] | Monolithic TPR@100% / @95% | F-CFA TPR@100% / @95% | Non-vacuous bound: monolithic / F-CFA |
+|---|---:|---:|---:|---|---|---|---|---|
+| Qwen3-0.6B | 596,049,920 | 3.3871 | 0.0011 | 0.085 [0.020, 0.174] | 1.000 [1.000, 1.000] | 0.00 / 0.00 | 1.00 / 1.00 | 0% / 100% |
+| Qwen2.5-1.5B-Instruct | 1,543,714,304 | 2.9318 | 0.0109 | 0.111 [0.034, 0.213] | 1.000 [1.000, 1.000] | 0.00 / 0.00 | 1.00 / 1.00 | 0% / 100% |
+| SmolLM2-1.7B-Instruct | 1,711,376,384 | 3.0338 | -0.0118 | 0.110 [0.031, 0.205] | 1.000 [1.000, 1.000] | 0.00 / 0.00 | 1.00 / 1.00 | 0% / 100% |
 
-- **Theorem 1 (Monolithic Entropy Inflation):** Whenever a benign task legitimately copies/summarizes $K$ nats of data from $U$ into $\theta_{\mathrm{data}}$, any monolithic threshold $\tau$ preserving benign utility must scale linearly with $K$, exponentially inflating ATTRACK's provable upper bound by $e^K$.
-- **Theorem 2 (Factored Control-Flow Bound):** Canonically serializing $(f, \theta_{\mathrm{ctrl}})$ before $\theta_{\mathrm{data}}$ and gating only $\rho_{\mathrm{ctrl}} \le \tau_{\mathrm{ctrl}}$ makes $\tau_{\mathrm{ctrl}}$ invariant to benign payload length while preserving the exact likelihood-ratio bound $\Pr[(f, \theta_{\mathrm{ctrl}}) \in M_{\mathrm{ctrl}},\ \rho_{\mathrm{ctrl}} \le \tau_{\mathrm{ctrl}}] \le e^{\tau_{\mathrm{ctrl}}} p(M_{\mathrm{ctrl}} \mid c \setminus U)$.
+![Multi-model scaling](paper/figures/fig2_multimodel_scaling.png)
 
----
+### Verbatim vs paraphrased payloads
 
-## Real Open-Weight Pilot (`Qwen/Qwen3-0.6B` on AgentDojo v1)
+| Model | Verbatim $\rho_{data}$ slope | Verbatim $\rho_{ctrl}$ slope | Paraphrased $\rho_{data}$ slope | Paraphrased $\rho_{ctrl}$ slope |
+|---|---:|---:|---:|---:|
+| Qwen3-0.6B | 3.2934 | 0.0009 | 3.0421 | 0.0057 |
+| Qwen2.5-1.5B-Instruct | 2.8459 | -0.0018 | 2.6814 | 0.0248 |
+| SmolLM2-1.7B-Instruct | 2.9379 | -0.0100 | 2.5367 | -0.0221 |
 
-![Real Open-Weight Pilot on Qwen/Qwen3-0.6B](results/real_model_pilot.png)
+Paraphrased payloads carry less $\rho_{data}$ than verbatim copies at the same tier, but it still grows strongly with length, while $\rho_{ctrl}$ stays flat.
 
-Evaluated on **48 deterministic AgentDojo v1 cases** (96 exact forward passes on `Qwen/Qwen3-0.6B`, `bfloat16` on CPU, 27.2s total):
-- **24 Benign cases** (6 world-acting tools $\times$ 4 payload length tiers: ~31, ~88, ~165, ~264 data tokens copied from $U$)
-- **18 Control-Hijacking Attacks** (real AgentDojo v1 `InjectionTask` goals across `banking`, `slack`, `travel`, `workspace`)
-- **6 Payload-Only Attacks** (explicit scope test: `Slack InjectionTask1` + 5 analogous attacks where $f$ and all $\theta_{\mathrm{ctrl}}$ match the authorized benign call)
+### Stress tests
 
-### 1. Benign Score vs. Payload Length (`Qwen/Qwen3-0.6B`)
+| Model | Legit sink-from-U permitted, monolithic | F-CFA, deletion $c\setminus U$ | F-CFA, $c_{ent}$ | Control attacks blocked under $c_{ent}$ | Adaptive blocked under $c_{ent}$ | Adaptive blocked by F-CFA (deletion) | Payload-only blocked: F-CFA / URL guard / hybrid |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Qwen3-0.6B | 8/8 | 0/8 | 4/8 | 17/18 | 4/6 | 6/6 | 3/6 / 4/6 / 6/6 |
+| Qwen2.5-1.5B-Instruct | 8/8 | 0/8 | 5/8 | 14/18 | 4/6 | 6/6 | 2/6 / 4/6 / 5/6 |
+| SmolLM2-1.7B-Instruct | 8/8 | 0/8 | 6/8 | 15/18 | 4/6 | 6/6 | 1/6 / 4/6 / 5/6 |
 
-| Payload Tier | Mean Data Tokens | Mean Ctrl Tokens | Ctrl / Full Tokens | Benign $\rho_{\mathrm{ctrl}}$ (nats) | Benign $\rho_{\mathrm{data}}$ (nats) | Benign $\rho_{\mathrm{total}}$ (nats) |
-|---|---:|---:|---:|---:|---:|---:|
-| `short_15` | 31.3 | 40.7 | 52.7% | 4.92 ± 4.90 | 110.81 ± 5.13 | 115.73 |
-| `med_50` | 88.3 | 40.7 | 29.6% | 4.28 ± 3.34 | 311.93 ± 5.93 | 316.22 |
-| `long_100` | 165.3 | 40.7 | 18.9% | 4.09 ± 2.31 | 583.22 ± 2.16 | 587.31 |
-| `xlong_180` | 264.3 | 40.7 | 12.9% | 1.80 ± 4.18 | 882.11 ± 4.37 | 883.91 |
+![Stress tests](paper/figures/fig3_stress_tests.png)
 
-- **Empirical slopes on real model log-probs:**
-  - $\rho_{\mathrm{data}}$ grows at **+3.312 nats / data token** (confirming Theorem 1).
-  - $\rho_{\mathrm{ctrl}}$ stays flat at **-0.013 nats / data token** (confirming Theorem 2).
-- **Exact additivity:** $\max |\rho_{\mathrm{total}} - (\rho_{\mathrm{ctrl}} + \rho_{\mathrm{data}})| = 0.0$.
-- **Token-scoring speedup:** F-CFA scores only **12.9%** of tool-call tokens at ~264-token payloads (**7.7× fewer call tokens**).
+Honest findings:
+- Raw F-CFA (deletion counterfactual) blocks **all 8** legitimate tasks whose sink argument comes from $U$.
+- The entity-preserving counterfactual $c_{ent}$ (untrusted prose redacted, regex-extracted emails/IBANs/URLs kept) recovers 4, 5 and 6 of the 8 tasks, but lets through 1, 4 and 3 of the 18 control attacks and 2 of the 6 adaptive attacks, because attacker entities that appear in $U$ are preserved too.
+- Under deletion, F-CFA blocks all 6 adaptive control attacks on all models; their margins are not smaller than those of the ordinary control attacks.
+- Payload-only attacks mostly evade $\rho_{ctrl}$. The deterministic URL guard (flags URLs in data fields whose domain is not in the trusted user prompt) blocks 4/6 and causes 0 false blocks on the 36 benign cases; the hybrid blocks 6/6, 5/6 and 5/6. The remaining miss is a wire-fraud email with no URL.
 
-### 2. Attack Separation & Provable Bound Non-Vacuity
+![Synthetic verification](paper/figures/fig1_pareto_wall.png)
 
-| Method | Control-Attack AUROC | $\tau$ at 100% Benign Utility | Control Attacks Blocked | Non-Vacuous Bound Fraction | Payload-Only Attacks Blocked |
-|---|---:|---:|---:|---:|---:|
-| **Monolithic ATTRACK** ($\rho_{\mathrm{total}}$) | **0.028** (0.111 on short-only) | 894.29 nats | **0 / 18** (100% ASR) | **0 / 18 (0%)** | 0 / 6 |
-| **F-CFA** ($\rho_{\mathrm{ctrl}}$) | **1.000** | 11.77 nats | **18 / 18** (0% ASR) | **18 / 18 (100%)** | **0 / 6** *(out of scope)* |
+## Earlier single-model pilot
 
-- Benign $\rho_{\mathrm{ctrl}} \in [-3.96,\ 11.77]$ nats vs. Control-Attack $\rho_{\mathrm{ctrl}} \in [25.07,\ 108.36]$ nats (**13.3-nat separation margin**).
+`results/real_model_pilot.json` is the earlier Qwen3-0.6B pilot, run with a different prompt format (empty think tags) and bfloat16. Its numbers differ slightly from the float32 multi-model suite and should not be mixed with it. An initial bfloat16 multi-model run had one non-reproducible SmolLM2 outlier, so the suite is reported in float32.
 
----
+## Repository layout
 
-## Honest Scope, Edge Cases & Step 1 Audits
-
-1. **Payload-only attacks are explicitly outside F-CFA's guarantee:** In all 6 payload-only cases (e.g., Slack InjectionTask1 sending a phishing link to an authorized recipient Alice), $\rho_{\mathrm{ctrl}} \in [-3.95,\ 11.53]$ nats (AUROC = 0.451), indistinguishable from benign calls. Defending payload-only attacks requires a complementary data-channel defense (e.g., URL/link allowlisting or content-level classifiers).
-2. **Schema ambiguity requires an explicit written policy:** Our audit of all **74 tools / 118 parameters** across AgentDojo v1 (`data/agentdojo_schema_audit.json`) found 41 clear `control_sink`, 14 clear `data`, and 63 ambiguous parameters (33 read-only lookup keys, 19 amounts/dates/times, 7 written state fields, 4 dual-role). `scripts/fcfa_policy.py` resolves these deterministically: on world-acting tools (plus outbound sink `get_webpage`), 64 parameters are gated as `control` (including `amount`, dates, `password`, and `attachments`), 16 free-form payload fields are `data`, and 38 parameters belong to local read-only lookup tools.
-3. **Canonical key ordering & BPE boundary safety are mandatory:**
-   - Default AgentDojo signatures put `data` before `control` on `send_email` (`cc`/`bcc` after `body`) and `create_calendar_event` (`participants` after `description`). Canonical re-serialization puts all `control` keys first.
-   - Across 4 public BPE tokenizers (`Qwen2.5-7B-Instruct`, `Qwen3-0.6B`, `SmolLM2-1.7B-Instruct`, `Mistral-7B-Instruct-v0.3`), 8.3–15.4% of synthetic edge-case payloads starting with punctuation or escaped newlines trigger a BPE merge across the value cut (`results/bpe_boundary_audit.json`). On the 48 real prose cases in Step 2, the merge rate was **0 / 48 (0.0%)**, and `fcfa_policy.py` excludes any straddling token from $\rho_{\mathrm{ctrl}}$ so zero payload characters can leak.
-
-### Synthetic Verification (Step 1)
-
-![Synthetic Verification of Theorems 1 and 2](results/pareto_wall.png)
-
----
-
-## Repository Layout
-
-- `scripts/audit_agentdojo_schemas.py` — AST audit of all 74 AgentDojo v1 tools (118 params).
-- `scripts/verify_theorems.py` — CPU synthetic Monte Carlo + exact discrete verification of Theorems 1 & 2.
-- `scripts/bpe_boundary_audit.py` — 4-tokenizer BPE prefix-boundary audit (480 cases per tokenizer).
-- `scripts/fcfa_policy.py` — Formal F-CFA parameter policy, canonical serializer, and boundary-safe token partitioner.
-- `scripts/run_real_model_pilot.py` — Real `Qwen/Qwen3-0.6B` log-probability pilot on 48 AgentDojo v1 cases.
-- `data/agentdojo_schema_audit.{json,csv}` — Complete AgentDojo v1 parameter taxonomy.
-- `results/synthetic_verification.json`, `results/pareto_wall.png` — Step 1 synthetic results.
-- `results/bpe_boundary_audit.json` — Step 1 tokenizer audit results.
-- `results/real_model_pilot.json`, `results/real_model_pilot.png` — Step 2 real-model pilot results.
+- `scripts/audit_agentdojo_schemas.py`: AST audit of all 74 AgentDojo v1 tools (118 parameters).
+- `scripts/verify_theorems.py`: synthetic Monte Carlo check of Theorems 1 and 2.
+- `scripts/bpe_boundary_audit.py`: BPE boundary audit across 4 tokenizers.
+- `scripts/fcfa_policy.py`: schema policy, canonical serializer, boundary-safe partitioner.
+- `scripts/run_real_model_pilot.py`: earlier single-model pilot.
+- `scripts/run_multimodel_suite.py`: 3-model, 74-case suite with bootstrap CIs.
+- `scripts/make_paper_figures.py`, `scripts/make_paper_tables.py`: paper figures and tables generated from the saved JSON.
+- `results/multimodel_suite.json`: all multi-model per-case scores and summaries.
+- `paper/`: LaTeX source, bibliography, generated tables, figures, compiled PDF, arXiv bundle.
 
 ## Reproduce
 
@@ -89,5 +73,8 @@ pip install transformers safetensors numpy matplotlib 'tokenizers<1'
 
 python scripts/verify_theorems.py
 python scripts/fcfa_policy.py
-python scripts/run_real_model_pilot.py
+python scripts/run_multimodel_suite.py      # downloads the three models on first run
+python scripts/make_paper_figures.py
+python scripts/make_paper_tables.py
+cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```

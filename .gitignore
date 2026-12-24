@@ -5,3 +5,12 @@ __pycache__/
 # Large / third-party local caches (re-fetched by scripts; AgentDojo commit 089ed46)
 data/tokenizers/
 data/agentdojo_src/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.blg
+*.synctex.gz
+*.toc

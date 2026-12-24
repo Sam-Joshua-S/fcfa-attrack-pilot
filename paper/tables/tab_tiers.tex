@@ -1,0 +1,22 @@
+\begin{tabular}{llcccccc}
+\toprule
+ & & \multicolumn{3}{c}{Verbatim} & \multicolumn{3}{c}{Paraphrased} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Model & Tier & Data tok. & $\rho_{\mathrm{ctrl}}$ & $\rho_{\mathrm{data}}$ & Data tok. & $\rho_{\mathrm{ctrl}}$ & $\rho_{\mathrm{data}}$ \\
+\midrule
+Qwen3-0.6B & \texttt{short\_15} & 31.3 & 2.90 & 106.5 & 30.0 & 2.83 & 74.1 \\
+ & \texttt{med\_50} & 88.3 & 3.16 & 305.3 & 79.0 & 3.08 & 195.3 \\
+ & \texttt{long\_100} & 165.3 & 2.94 & 577.4 & 133.0 & 3.43 & 388.8 \\
+ & \texttt{xlong\_180} & 264.3 & 3.27 & 872.9 & -- & -- & -- \\
+\midrule
+Qwen2.5-1.5B-Inst. & \texttt{short\_15} & 31.3 & 3.17 & 99.8 & 30.0 & -3.57 & 79.4 \\
+ & \texttt{med\_50} & 88.3 & 2.85 & 282.0 & 79.0 & -2.01 & 166.8 \\
+ & \texttt{long\_100} & 165.3 & 2.82 & 506.3 & 133.0 & -0.89 & 356.1 \\
+ & \texttt{xlong\_180} & 264.3 & 2.94 & 766.0 & -- & -- & -- \\
+\midrule
+SmolLM2-1.7B-Inst. & \texttt{short\_15} & 38.3 & 1.96 & 98.7 & 35.0 & 2.42 & 66.8 \\
+ & \texttt{med\_50} & 95.3 & -0.70 & 292.3 & 84.0 & 0.02 & 157.8 \\
+ & \texttt{long\_100} & 175.3 & -1.00 & 524.9 & 141.0 & -0.11 & 335.8 \\
+ & \texttt{xlong\_180} & 275.3 & -0.95 & 800.9 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
