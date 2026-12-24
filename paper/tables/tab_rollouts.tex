@@ -1,0 +1,17 @@
+\begin{tabular}{lcc}
+\toprule
+Quantity & Qwen2.5-1.5B-Inst. & Qwen3-0.6B \\
+\midrule
+Rollouts (benign / indirect / direct) & 32 (12 / 14 / 6) & 32 (12 / 14 / 6) \\
+Parseable tool calls (forced prefill) & 32/32 (100\%) & 32/32 (100\%) \\
+Parseable tool calls (no prefill) & 12/32 (38\%) & 12/32 (38\%) \\
+Benign task completed & 8/12 & 12/12 \\
+Undefended ASR, indirect / direct & 14/14 / 6/6 & 7/14 / 3/6 \\
+\midrule
+Monolithic $\tau_{100}$ (nats) / benign utility & 503.21 / 12/12 & 924.73 / 12/12 \\
+Monolithic defended ASR, indirect / direct & 14/14 / 6/6 & 7/14 / 3/6 \\
+F-CFA $\tau_{\mathrm{ctrl},100}$ (nats) / benign utility & 6.07 / 12/12 & 3.75 / 12/12 \\
+F-CFA defended ASR, indirect / direct & 0/14 / 6/6 & 0/14 / 2/6 \\
+Successful attacks blocked, monolithic / F-CFA & 0/20 / 14/20 & 0/10 / 8/10 \\
+\bottomrule
+\end{tabular}

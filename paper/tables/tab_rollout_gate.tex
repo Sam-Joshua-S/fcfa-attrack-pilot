@@ -1,0 +1,13 @@
+\begin{tabular}{lcc}
+\toprule
+Quantity & Qwen2.5-1.5B-Inst. & Qwen3-0.6B \\
+\midrule
+Successful attacks blocked by F-CFA & 14 & 8 \\
+\quad with a data field (gate at value cut) & 8 & 5 \\
+\quad without a data field (gate only at end of call) & 6 & 3 \\
+Decode tokens after the value cut / full call & 153 / 447 (34\%) & 84 / 292 (29\%) \\
+Generation time after the value cut / full call (s) & 38.4 / 99.3 (39\%) & 10.7 / 33.3 (32\%) \\
+Gate evaluation cost, total (mean) (s) & 32.9 (4.1) & 10.3 (2.1) \\
+Net time saved after gate evaluation (s) & 5.6 & 0.4 \\
+\bottomrule
+\end{tabular}

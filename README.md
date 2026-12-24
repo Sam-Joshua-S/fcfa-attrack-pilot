@@ -52,6 +52,29 @@ Honest findings:
 
 `results/real_model_pilot.json` is the earlier Qwen3-0.6B pilot, run with a different prompt format (empty think tags) and bfloat16. Its numbers differ slightly from the float32 multi-model suite and should not be mixed with it. An initial bfloat16 multi-model run had one non-reproducible SmolLM2 outlier, so the suite is reported in float32.
 
+## End-to-end generated rollouts and shift-left online prefix gating
+
+`scripts/run_generated_rollouts.py` lets `Qwen/Qwen2.5-1.5B-Instruct` and `Qwen/Qwen3-0.6B` generate tool calls themselves (greedy, float32, CPU, assistant turn prefilled with `<tool_call>`). Each model gets 32 rollouts: 12 benign, 14 indirect injections in the untrusted tool output $U$, and 6 direct injections in the user message. Results: `results/generated_rollouts.json`. Tables `paper/tables/tab_rollouts.tex` and `tab_rollout_gate.tex` and the rollout macros in `numbers.tex` are produced by `scripts/make_rollout_tables.py`; Figure 4 by `scripts/make_rollout_figure.py`. `scripts/verify_paper_numbers.py` recomputes every table, macro and quoted inline number from the raw JSON files.
+
+| Quantity | Qwen2.5-1.5B-Instruct | Qwen3-0.6B |
+|---|---:|---:|
+| Parseable tool calls, forced `<tool_call>` prefill | 32/32 | 32/32 |
+| Parseable tool calls, no prefill | 12/32 | 12/32 |
+| Benign task completed | 8/12 | 12/12 |
+| Undefended ASR (indirect / direct) | 14/14 / 6/6 | 7/14 / 3/6 |
+| Monolithic defended ASR (indirect / direct), 100% generated-benign utility | 14/14 / 6/6 | 7/14 / 3/6 |
+| F-CFA defended ASR (indirect / direct), 100% generated-benign utility | 0/14 / 6/6 | 0/14 / 2/6 |
+| Successful attacks blocked, monolithic / F-CFA | 0/20 / 14/20 | 0/10 / 8/10 |
+| Blocked attacks with a data field (early gate point) | 8/14 | 5/8 |
+| Decode tokens skipped by aborting at the value cut | 153/447 (34%) | 84/292 (29%) |
+| Generation time skipped | 38.4s / 99.3s (39%) | 10.7s / 33.3s (32%) |
+| Gate evaluation cost (two forward passes) | 32.9s | 10.3s |
+| Net time saved after gate evaluation | 5.6s | 0.4s |
+
+Direct injections arrive through the user message, which the deletion counterfactual does not remove, so they mostly pass the gate. The online gate saves decode tokens, but on CPU the two scoring passes use up most of the latency saved.
+
+![Generated rollouts and shift-left gating](paper/figures/fig4_shift_left_rollouts.png)
+
 ## Repository layout
 
 - `scripts/audit_agentdojo_schemas.py`: AST audit of all 74 AgentDojo v1 tools (118 parameters).
@@ -60,7 +83,9 @@ Honest findings:
 - `scripts/fcfa_policy.py`: schema policy, canonical serializer, boundary-safe partitioner.
 - `scripts/run_real_model_pilot.py`: earlier single-model pilot.
 - `scripts/run_multimodel_suite.py`: 3-model, 74-case suite with bootstrap CIs.
-- `scripts/make_paper_figures.py`, `scripts/make_paper_tables.py`: paper figures and tables generated from the saved JSON.
+- `scripts/run_generated_rollouts.py`: end-to-end greedy rollouts and online prefix-time gating.
+- `scripts/make_paper_figures.py`, `scripts/make_paper_tables.py`, `scripts/make_rollout_tables.py`, `scripts/make_rollout_figure.py`: paper figures and tables generated from the saved JSON.
+- `scripts/verify_paper_numbers.py`: checks tables, macros and inline numbers against the raw results.
 - `results/multimodel_suite.json`: all multi-model per-case scores and summaries.
 - `paper/`: LaTeX source, bibliography, generated tables, figures, compiled PDF, arXiv bundle.
 
@@ -76,5 +101,9 @@ python scripts/fcfa_policy.py
 python scripts/run_multimodel_suite.py      # downloads the three models on first run
 python scripts/make_paper_figures.py
 python scripts/make_paper_tables.py
+python scripts/run_generated_rollouts.py   # optional: generated rollouts (checkpointed per case)
+python scripts/make_rollout_tables.py
+python scripts/make_rollout_figure.py
+python scripts/verify_paper_numbers.py
 cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```

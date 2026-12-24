@@ -14,3 +14,4 @@ data/agentdojo_src/
 *.blg
 *.synctex.gz
 *.toc
+results/rollouts_partial_*.jsonl
